@@ -11,6 +11,10 @@ export interface CoreConfig {
   port: number
   /** 用户数据目录（绝对路径），数据库与日志都落在这里 */
   dataDir: string
+  /** 业务库绝对路径（`<dataDir>/data/app.db`） */
+  dbPath: string
+  /** 迁移 SQL 目录（随包分发，不在用户数据目录内） */
+  migrationsDir: string
   version: string
 }
 

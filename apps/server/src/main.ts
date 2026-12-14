@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { AppModule } from './app.module'
 import type { CoreConfig } from './common/core-config'
 
@@ -17,17 +17,30 @@ function arg(name: string): string | undefined {
 function resolveDataDir(): string {
   const fromArg = arg('data-dir') ?? process.env.CORE_DATA_DIR
   if (!fromArg) {
-    // 开发态兜底（仅当直接 `node dist/main.cjs` 调试时命中）
+    // 开发态兜底（仅当不带参数手动调试时命中）
     return resolve(process.cwd(), 'userdata')
   }
   return resolve(fromArg)
 }
 
+/**
+ * 迁移目录随代码分发，不在用户数据目录里。
+ * 开发/构建布局：`apps/server/dist/apps/server/src` → 上四级 = `apps/server`，其下即 `drizzle/`。
+ * 打包后由壳用 `--migrations <resources>/drizzle` 显式覆盖。
+ */
+function resolveMigrationsDir(): string {
+  const fromArg = arg('migrations') ?? process.env.CORE_MIGRATIONS
+  return fromArg ? resolve(fromArg) : resolve(__dirname, '../../../../drizzle')
+}
+
 async function bootstrap(): Promise<void> {
+  const dataDir = resolveDataDir()
   const config: CoreConfig = {
     host: arg('host') ?? process.env.CORE_HOST ?? '127.0.0.1',
     port: Number(arg('port') ?? process.env.CORE_PORT ?? 19000),
-    dataDir: resolveDataDir(),
+    dataDir,
+    dbPath: resolve(arg('db') ?? process.env.CORE_DB ?? join(dataDir, 'data', 'app.db')),
+    migrationsDir: resolveMigrationsDir(),
     version: arg('version') ?? process.env.CORE_VERSION ?? '0.0.0-dev',
   }
 

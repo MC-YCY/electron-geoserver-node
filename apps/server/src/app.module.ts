@@ -2,6 +2,7 @@ import { Module, type DynamicModule } from '@nestjs/common'
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core'
 import { ApiExceptionFilter, RequestLogInterceptor, type CoreConfig } from './common/core-config'
 import { CoreConfigModule } from './common/core-config.module'
+import { DatabaseModule } from './db/database.module'
 import { SystemModule } from './modules/system/system.module'
 
 /**
@@ -13,7 +14,7 @@ export class AppModule {
   static forRoot(config: CoreConfig): DynamicModule {
     return {
       module: AppModule,
-      imports: [CoreConfigModule.forRoot(config), SystemModule],
+      imports: [CoreConfigModule.forRoot(config), DatabaseModule, SystemModule],
       providers: [
         { provide: APP_FILTER, useClass: ApiExceptionFilter },
         { provide: APP_INTERCEPTOR, useClass: RequestLogInterceptor },
