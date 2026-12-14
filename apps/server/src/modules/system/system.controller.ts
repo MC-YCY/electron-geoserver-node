@@ -23,7 +23,6 @@ export class SystemController {
     // P4/P5 起由 ServiceManager 注入真实探测结果；当前阶段明确标注"未接入"
     const dependencies: DependencyHealth[] = [
       { id: 'gis', state: 'stopped', message: 'GIS 引擎尚未接入编排（P4）' },
-      { id: 'ai', state: 'not-installed', message: 'AI 模型未就绪，服务默认停用' },
     ]
     const dbCheck = this.database.ping()
     const db: HealthResponse['db'] = {
@@ -31,7 +30,7 @@ export class SystemController {
       path: this.database.path,
       ...(dbCheck.message ? { message: dbCheck.message } : {}),
     }
-    const healthy = db.ok && dependencies.every((d) => d.state === 'running' || d.state === 'not-installed')
+    const healthy = db.ok && dependencies.every((d) => d.state === 'running')
     return {
       status: healthy ? 'ok' : 'degraded',
       version: this.config.version,

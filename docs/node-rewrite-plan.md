@@ -26,7 +26,7 @@
 | 处置项 | 说明 |
 |---|---|
 | `biz_identify_task` / `biz_identify_result` / `biz_tower_identify_state` | 表结构保留占位（不建 API、不写数据），要删时一条迁移即可去掉 |
-| `vendor/ai/ai-service.exe` | 保留产物但**不接编排、不随包分发**（`ai` 服务默认 `not-installed`） |
+| `vendor/ai/` | **已删除**（识别不做，AI sidecar 一并移除；需要时从 git 历史取回） |
 | 前端「识别」页面 | 不做；影像只用于发布与预览 |
 | 计划中 D6（IdentifyEngine）与 P3-③ | 标记为延期，不阻塞其余阶段 |
 
@@ -51,7 +51,7 @@
 - **不做**用户/角色/菜单/部门/数据权限（单机单用户；操作人取设置里的昵称，缺省取系统用户名）。
 - **不做**旧 MySQL 数据迁移（库已不存在）；旧 `gis.db` 的**业务数据**提供一次性导入工具，但默认不执行。
 - **不做**多实例 / 多用户并发优化（SQLite 单写者足够）。
-- **不改** AI 模型与推理实现（Python `ai-service.exe` 原样保留，仅换调用方）。
+- **不做**智能识别（任务/推理/进度推送），AI sidecar 随之下线，见「范围调整」。
 - **不保留** RuoYi 代码生成器、定时任务、缓存监控等运维面。
 
 ---
@@ -62,7 +62,7 @@
 
 | 位置 | 现状 | 处置 |
 |---|---|---|
-| `packages/shared/src/types.ts` | `ServiceId = 'mysql' \| 'redis' \| 'ruoyi' \| 'geoserver'` | 收窄为 `'core' \| 'gis' \| 'ai'` |
+| `packages/shared/src/types.ts` | `ServiceId = 'mysql' \| 'redis' \| 'ruoyi' \| 'geoserver'` | 收窄为 `'core' \| 'gis'` |
 | `packages/service-manager/src/definitions.ts` | 4 服务元信息与依赖拓扑 | 重写为 3 条定义，依赖清空、同层并行 |
 | `packages/service-manager/src/supervisor.ts` | mysql/redis 探针、首启初始化分支 | 删专用分支，全部走 http/tcp 通用探针 |
 | `packages/config-manager/src/defaults.ts` | 端口/可执行/启动参数、MySQL 密码常量 | 重写：core/gis/ai 三段 + `schemaVersion: 3` |
@@ -100,26 +100,25 @@
 ┌──────────────────────────── Electron 主进程（壳） ────────────────────────────┐
 │ window / tray / IPC 白名单 / paths / secrets / 诊断导出 / 日志尾读             │
 │ ServiceManager：状态机 + 端口探测 + 健康检查 + 进程树停止 + 自动重启           │
-└───────┬────────────────────┬───────────────────────┬──────────────────────────┘
-        │ fork               │ spawn                 │ spawn（可选）
-┌───────▼─────────┐  ┌───────▼──────────┐   ┌────────▼─────────┐
-│ core 进程       │  │ gis 进程         │   │ ai 进程          │
-│ NestJS(Fastify) │  │ geoserver-ts     │   │ ai-service.exe   │
-│ 业务 API        │──▶│ REST/WMS/WMTS    │◀──│ ONNX 推理        │
-│ 静态托管前端    │  │ 127.0.0.1:18082  │   │ 127.0.0.1:18000  │
-│ 127.0.0.1:19000 │  └──────────────────┘   └──────────────────┘
-│ WS /ws/identify │
-└───────┬─────────┘
+└───────┬─────────────────────────────────────┬─────────────────────────────────┘
+        │ fork                                │ spawn
+┌───────▼───────────────┐         ┌───────────▼──────────┐
+│ core 进程             │         │ gis 进程              │
+│ NestJS(Fastify)       │──HTTP──▶│ geoserver-ts          │
+│ 业务 API              │         │ REST / WMS / WMTS     │
+│ 静态托管前端           │         │ 127.0.0.1:18082       │
+│ 127.0.0.1:19000       │         └───────────────────────┘
+└───────┬───────────────┘
         │
    app.db (SQLite) + userdata/data/{gis,uploads}
 ```
 
 要点：
 
-1. **三个进程都用 Node**，没有 JVM；`ServiceManager` 保留原有机制（这套代码有单测，值得留）。
-2. **core 单独起 gis、ai** 是备选；默认由壳统一托管，好处是服务控制台的状态/日志/端口是"真探测"，与现有 UX 一致。
+1. **两个进程都是 Node**，没有 JVM；`ServiceManager` 保留原有机制（这套代码有单测，值得留）。
+2. **core 单独起 gis** 是备选；默认由壳统一托管，好处是服务控制台的状态/日志/端口是"真探测"，与现有 UX 一致。
 3. 渲染层不再用 `file://` 加载页面，改为 `loadURL('http://127.0.0.1:19000')`：Cesium Worker、WMS 跨端口、字体全部同源，省掉一堆协议与 CORS 兼容问题。
-4. 端口沿用现状，避免用户机器上防火墙规则与习惯错位：core 19000、gis 18082、ai 18000。
+4. 端口沿用现状，避免用户机器上防火墙规则与习惯错位：core 19000、gis 18082（AI 的 18000 随识别下线，不再占用）。
 
 ### 3.1 目录与数据
 
@@ -212,13 +211,11 @@ vendor/
 - **P0 已验证**：`coveragestore` 的 `url` 必须是**纯绝对路径**（`file:` URL 会被解析成 `/D:/...` 而打不开文件）；`POST coverages` 不会建图层，须显式 `POST /rest/layers`；`coverage.json` 不返回 `latLonBoundingBox`，bbox/CRS 由 core 用 `geotiff` 解析后写入。详见 `docs/spikes/p0-report.md`。
 - 备选：同进程内嵌（省一个进程，但需把它的 45 个包打进 core bundle，且一个崩溃全挂）；源码并入 monorepo（联调最爽，仓库复杂度失控）。
 
-### D6 AI 识别：保留 Python sidecar，抽接口
+### D6 智能识别：本期不做（原设计留档）
 
-- `ai-service.exe`（PyInstaller 单文件 52 MB）原样保留，端口 18000。
-- core 定义 `IdentifyEngine` 接口（`identify(params): Promise<IdentifyOutput>`），Python 实现放 `modules/ai`；将来换 `onnxruntime-node` 只加一个实现。
-- 契约不变：请求 `{towerName, longitude, latitude, wmsUrl, layers, radius, size, threshold}`，返回 `{features, area, maxConfidence, bbox, processingMs}`。因此 Python 侧**零改动**。
-- 模型文件需随包（当前 `services/python/models/` 只有 README）：P0 确认模型来源与体积，未就绪则 `ai` 服务默认 `disabled`，识别功能在 UI 显式提示"AI 服务未安装"。
-
+- **2026-12-14 决定**：识别任务、并发池、WS 进度推送、Python 推理全部不做，`vendor/ai` 已删除。
+- **保留下来的**：`biz_identify_task` / `biz_identify_result` / `biz_tower_identify_state` 三张表（占位，不建 API、不写数据），删除时一条迁移即可。
+- **恢复路径**：从 git 历史取回 `vendor/ai`（`git show 2e25df5:vendor/ai/main.py`），core 里加 `IdentifyEngine` 实现 + `modules/identify` 即可接回；契约与表结构都没动。
 ### D7 前端地图：mars3d（Cesium）+ 本地静态资源
 
 - `pnpm add mars3d mars3d-cesium @turf/turf` + `vite-plugin-mars3d`（自动处理 `CESIUM_BASE_URL` 与 `Workers/Assets/Widgets/ThirdParty` 拷贝）。
@@ -419,7 +416,7 @@ POST /identify/tasks
 
 | 项 | 改动 |
 |---|---|
-| `ServiceId` | `'core' \| 'gis' \| 'ai'`；`ai` 默认 `disabled`（模型未就绪） |
+| `ServiceId` | `'core' \| 'gis'`（识别下线，`ai` 一并移除） |
 | 启动顺序 | `startServicesOnLaunch` 保留；core 与 gis 同层并行，core 就绪后窗口才 allowed 进入业务 |
 | 端口 | core 19000 / gis 18082 / ai 18000；冲突报 `port-conflict`，不伪装成功 |
 | 配置 | `schemaVersion: 3`，迁移时丢弃 mysql/redis/ruoyi/geoserver 键并**回写**文件 |
@@ -428,7 +425,7 @@ POST /identify/tasks
 | IPC | 删服务级 mysql/redis 分支；新增 `selectFile` / `selectDirectory` / `openPath` |
 | 自检 | `--self-test` 保留并改为 3 服务；`--capture-ui` 保留 |
 | 日志 | `logs/services/*` 改为 `logs/{core,gis,ai}.log`，尾读与过滤逻辑不动 |
-| 诊断导出 | 脱敏列表改为 GIS 口令；含三服务版本与健康快照 |
+| 诊断导出 | 脱敏列表改为 GIS 口令；含两服务版本与健康快照 |
 
 ---
 
@@ -442,7 +439,7 @@ POST /identify/tasks
 | `components/{TitleBar,SideNav,StatusTag,StatusDot,EChart}` | `views/business/projects/**`（列表 + 详情 + 导入 + 杆塔表） | `views/service/config` 中的 mysql/redis/凭据区块 |
 | `layouts/{BusinessLayout,ServiceLayout}` | `views/business/layers` → `groups`（分组 + 影像 + 排序 + 发布状态） | 启动页 mysql/redis 表单项 |
 | `stores/{app,services,theme}` | 新增 `views/business/identify`（任务/结果/地图） | — |
-| `router` 结构（业务 / 控制台两套） | `views/service/*`（服务清单与探针改三服务） | — |
+| `router` 结构（业务 / 控制台两套） | `views/service/*`（服务清单与探针改两服务） | — |
 | `api/desktop.ts`（IPC 唯一入口） | 新增 `api/http.ts` + 各域 api 模块 | — |
 
 ### 10.2 路由
@@ -468,11 +465,11 @@ POST /identify/tasks
 | 项 | 现状 | 目标 |
 |---|---|---|
 | `services/` | 963 MB（mysql 448 / runtime 173 / geoserver 126 / java 85 / python 50 / redis 6.7） | 删除 |
-| 新增 | — | `vendor/gis`（≈35 MB，含 sharp 等原生依赖）、`core.mjs`（≈3 MB）、renderer（≈8 MB + Cesium 静态资源 **14 MB**，P0 实测）、`ai-service.exe`（52 MB，可选） |
+| 新增 | — | `vendor/gis`（≈35 MB，含 sharp 等原生依赖）、`apps/server/dist` + 运行时 node_modules（≈15 MB，Nest 全家桶纯 JS）、renderer（≈8 MB + Cesium 静态资源 **14 MB**，P0 实测） |
 | 安装包 | 339 MB | **≤ 150 MB**（不含 AI 时 ≈ 95 MB） |
 | asar | 整包 | core/renderer 进 asar；`*.node`（better-sqlite3 prebuilds、sharp）、`vendor/gis`、`drizzle/**` 走 `asarUnpack`。N-API 构建下无 rebuild 步骤 |
 
-`electron-builder.yml` 主要改动：删除 `extraResources.services` 与全部 mysql/redis/java 过滤项；新增 `vendor/gis`、`ai-service.exe`（存在才打）；`files` 增 `apps/server/dist/**`。
+`electron-builder.yml` 主要改动：删除 `extraResources.services` 与全部 mysql/redis/java 过滤项；新增 `vendor/gis`；`files` 增 `apps/server/dist/**` 与 core 的运行时 `node_modules`（AI 相关项随识别下线一并移除）。
 
 ---
 
@@ -485,9 +482,9 @@ POST /identify/tasks
 | **P2 数据层** | Drizzle schema（7 表 + app_setting + 索引）、迁移执行器、DatabaseModule、repository、内存库单测 | `drizzle/0000_init.sql` | 迁移可重复执行；单测覆盖 upsert 唯一键、分页、级联删除 | 3 d |
 | **P3 业务 API** | ① 工程 + 杆塔（CRUD、Excel 导入、分页筛选）② 分组 + 影像记录（CRUD、TIF 追加/排序）③ **识别链路（延期，明确不做）** ④ 错误体与请求日志 | 工程/杆塔/分组 API | 接口自测全通；Excel 导入字段与坐标正确；重复编码 409；删除级联干净 | 3 d（原 4 d，扣掉识别） |
 | **P4 GIS 集成** | 进程托管与健康；GeoServer REST 客户端；分组影像发布/删除/排序；失败回滚 | `modules/gis` | 真实 TIF 发布 → WMS 出图 → 删除 workspace 全通；发布失败不污染数据。**必须用 100 MB 级真实影像复核**：单图首渲染耗时、识别窗口（512²/300 m）取图耗时、内存峰值（P0 基线：148 ms/个发布、冷 99 ms/热 79 ms、RSS 134 MB，均为 0.06 MB 小图） | 3 d |
-| **P5 壳精简** | ServiceManager 三服务、config 迁移 v3、paths/secrets/ipc、启动页与服务控制台 | 壳可托管全部服务 | `--self-test` 三服务状态真实；端口冲突如实报错；配置迁移回写 | 3 d |
+| **P5 壳精简** | ServiceManager 两服务（core/gis）、config 迁移 v3、paths/secrets/ipc、启动页与服务控制台 | 壳可托管全部服务 | `--self-test` 两服务状态真实；端口冲突如实报错；配置迁移回写 | 3 d |
 | **P6 前端重写** | http 层、四个业务页、MarsMap、识别进度联动、控制台减配 | 可交付 UI | 全流程走查：导入工程 → 分组发布 → 识别 → 编辑结果 → 地图回显 | 5 d |
-| **P7 打包交付** | electron-builder、体积校验、安装版冒烟、文档 | NSIS 安装包 | 干净机器安装 → 首启只拉起三服务 → 全流程 → 重启数据仍在；体积达标 | 2 d |
+| **P7 打包交付** | electron-builder、体积校验、安装版冒烟、文档 | NSIS 安装包 | 干净机器安装 → 首启只拉起两服务 → 全流程 → 重启数据仍在；体积达标 | 2 d |
 
 合计 **24 人日**（单人约 5 周；P2/P3 与 P4 可并行压缩到 3.5 周）。
 

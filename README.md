@@ -134,12 +134,12 @@ userdata/
 ## 服务产物来源
 
 > 改造中：原 `services/`（约 963 MB：MySQL / Redis / RuoYi JAR + JDK / GeoServer JAR + JDK）已移除，
-> 现由 `vendor/` 承载两个 Node 侧产物，详见 [`vendor/README.md`](./vendor/README.md)。
+> 现由 `vendor/` 承载 GIS 产物，详见 [`vendor/README.md`](./vendor/README.md)。
+> 智能识别本期不做，AI sidecar（原 `vendor/ai`）已删除。
 
 | 产物 | 来源 | 运行方式 | 端口 |
 |---|---|---|---|
 | `vendor/gis`（GIS 引擎） | geoserver-ts 官方 `pnpm bundle` 产物 `server.mjs` | 独立 Node 进程 | 18082 |
-| `vendor/ai`（AI 识别） | PyInstaller 单文件 `ai-service.exe` | 独立进程（可选） | 18000 |
 
 - 同步 GIS 产物：`node scripts/sync-gis.mjs [--from <geoserver-node 仓库>]`
 - 安装 GIS 原生依赖：`npm install --prefix vendor/gis --omit=dev`（只装 `sharp`）

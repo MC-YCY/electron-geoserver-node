@@ -28,7 +28,7 @@ asarUnpack:
   - '**/*.node'
   - node_modules/better-sqlite3/prebuilds/**/*
 
-# 大体积资源不进 asar，运行时通过 process.resourcesPath/{gis,ai} 定位
+# 大体积资源不进 asar，运行时通过 process.resourcesPath/gis 定位
 extraResources:
   # GIS 引擎（geoserver-ts 官方 bundle），独立 Node 进程运行
   - from: vendor/gis
@@ -37,14 +37,6 @@ extraResources:
       - '**/*'
       - '!**/*.pdb'
       - '!logs/**'
-  # AI sidecar（PyInstaller 单文件）。模型未就绪时该目录可缺省
-  - from: vendor/ai
-    to: ai
-    filter:
-      - '**/*'
-      - '!**/*.py'
-      - '!build*'
-      - '!requirements.txt'
   # 窗口 / 托盘图标复用同一张 PNG（exe 与安装包使用 build/icon.ico）
   - from: build/icon.png
     to: icon.png

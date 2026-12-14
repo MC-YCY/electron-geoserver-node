@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-/** 受管服务：core（本进程）/ gis（geoserver-ts）/ ai（Python sidecar） */
-export const ServiceIdSchema = z.enum(['core', 'gis', 'ai'])
+/** 受管服务：core（本进程）/ gis（geoserver-ts）；识别链路本期不做，故无 ai */
+export const ServiceIdSchema = z.enum(['core', 'gis'])
 export type ServiceId = z.infer<typeof ServiceIdSchema>
 
 /** 服务健康状态，与壳侧 ServiceManager 的状态机语义一致 */
