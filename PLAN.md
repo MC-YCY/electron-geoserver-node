@@ -58,7 +58,7 @@ sa-box/
 │  │     ├─ layouts/         BusinessLayout / ServiceLayout
 │  │     ├─ config/navigation.ts  两套侧栏菜单
 │  │     ├─ api/runtime.ts   ensureServerReady / retryBoot（真实请求判定）
-│  │     ├─ api/health.ts    探活（服务端直连；GIS 走 core 代理）
+│  │     ├─ api/health.ts    探活：core 与 GIS 各自独立直连
 │  │     ├─ api/desktop.ts   唯一访问 IPC 的入口
 │  │     ├─ components/      TitleBar / StatusDot（原有组件）
 │  │     ├─ stores/{theme,runtime}.ts  主题 / 启动状态
@@ -70,7 +70,7 @@ sa-box/
 │        ├─ main.ts          监听 127.0.0.1:19000
 │        ├─ app.module.ts
 │        ├─ common/{api-exception.filter.ts,time.ts}
-│        └─ modules/hello/… + modules/gis/…（GIS 探活代理）
+│        └─ modules/hello/…（只有自检接口，不代理其他服务）
 └─ services/
    └─ gis/                   geoserver-ts sidecar（产物，不参与 workspace 构建）
       ├─ server.mjs          geoserver-ts 官方 bundle
@@ -90,16 +90,16 @@ sa-box/
 
 ```text
 Electron 主进程
- ├─ fork  apps/server/dist/main.js        127.0.0.1:19000   （NestJS：/api/v1/hello、/api/v1/gis/health 代理）
+ ├─ fork  apps/server/dist/main.js        127.0.0.1:19000   （NestJS：/api/v1/hello）
  └─ spawn services/gis/server.mjs         127.0.0.1:18082   （geoserver-ts，/geoserver/…）
       ▲                                         ▲
-      │ 渲染层只跟 core 打交道（同源 / 已开 CORS）  │ core 服务端代理（避免第三方 CORS 不确定）
+      │ 渲染层直连两个服务（各自独立监听，互不代理）  │ 渲染层直连（对方默认 CORS: *）
  BrowserWindow ──Vite(dev 5173) / 静态文件(prod)
 ```
 
 > 踩过的坑：渲染层与接口不同源（dev 是 5173，打包后是 `file://` → `Origin: null`）。
 > Nest 默认不发 CORS 头时，浏览器会拦掉响应，**表现为"服务都起来了，启动页一直转圈"**。
-> 因此 core 必须 `enableCors({ origin: true })`；GIS 因为 CORS 头不可控，统一走 core 代理。
+> 因此两端都要允许跨源：core 显式 `enableCors({ origin: true })`；geoserver-ts 默认 `http.cors = { enabled: true, origins: ['*'] }`（实测回 `access-control-allow-origin: *`）。
 
 要点：
 
@@ -194,7 +194,7 @@ GET /api/v1/hello
 
 1. 产物放 `services/<name>/`（不参与 workspace 构建）。
 2. `apps/desktop/src/main/index.ts` 的 `SERVICES` 常量加一条：`{ id, entry, port, env }`。
-3. 前端 `api/health.ts` 加一个探针（**经 core 代理**，别让渲染层跨源直连第三方产物）。
+3. 前端 `api/health.ts` 加一个探针，直连该服务（前提：它本身允许跨源；不允许就在它那侧配 CORS）。
 
 ---
 

@@ -30,8 +30,16 @@ watch(
     <div class="app-shell">
       <TitleBar />
       <div class="app-viewport">
-        <!-- 布局由路由表切换，不做额外 key 包装 -->
-        <router-view />
+        <!--
+          三个顶层路由（startup / business / service）之间做过渡。
+          注意：**不要给 <component> 加 :key** —— 之前加 key 后切程序会出现"只有标题栏、内容不挂载"，
+          不同布局本来就是不同组件，Vue 会自然替换，transition 足够。
+        -->
+        <router-view v-slot="{ Component }">
+          <transition name="program" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </router-view>
       </div>
       <CloseConfirm />
     </div>
@@ -50,6 +58,30 @@ watch(
   flex: 1;
   min-height: 0;
   overflow: hidden;
+}
+
+/* 程序级过渡：淡入 + 轻微位移，老版本 handoff 的观感（不做大幅滑动，避免闪烁） */
+.program-enter-active,
+.program-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.program-enter-from {
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+.program-leave-to {
+  opacity: 0;
+  transform: translateX(-8px);
+}
+
+/* 减少动效偏好：只保留极短的淡入淡出 */
+@media (prefers-reduced-motion: reduce) {
+  .program-enter-active,
+  .program-leave-active {
+    transition-duration: 0.08s;
+  }
 }
 
 

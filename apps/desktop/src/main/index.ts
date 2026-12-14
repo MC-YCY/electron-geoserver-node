@@ -8,6 +8,7 @@ import {
   Tray,
   type IpcMainInvokeEvent,
 } from 'electron'
+import { connect } from 'node:net'
 import { fork, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
@@ -104,16 +105,40 @@ function startChild(name: string, entry: string, env: NodeJS.ProcessEnv): ChildP
   return child
 }
 
+/** 端口是否已被占用：用来区分"启动慢"与"根本起不来（残留进程占着）" */
+function isPortInUse(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect({ host: '127.0.0.1', port })
+    let settled = false
+    const done = (result: boolean): void => {
+      if (settled) return
+      settled = true
+      socket.destroy()
+      resolve(result)
+    }
+    socket.once('connect', () => done(true))
+    socket.once('error', () => done(false))
+    setTimeout(() => done(false), 400)
+  })
+}
+
 function startServices(): void {
   bootStartedAt = Date.now()
   updateBoot({ server: 'starting', gis: 'starting', message: '正在启动服务端…' })
+
+  void isPortInUse(SERVER_PORT).then((occupied) => {
+    if (!occupied) return
+    // 已占端口时不再傻等 30s：直接把真实原因写到启动页
+    updateBoot({
+      server: 'failed',
+      message: `端口 ${SERVER_PORT} 已被占用（多半是上次异常退出的残留进程），请先结束它再重试`,
+    })
+  })
 
   const server = startChild('server', resolveEntry('apps/server/dist/main.js', 'server/main.js'), {
     CORE_PORT: String(SERVER_PORT),
     CORE_HOST: '127.0.0.1',
     APP_VERSION: app.getVersion(),
-    // core 代理 GIS 时要用同一个端口，别让两边各按默认值猜
-    GIS_PORT: String(GIS_PORT),
     // 允许服务端在壳消失（stdin 管道 EOF）时自行退出，避免孤儿进程占端口
     CORE_PARENT_WATCHDOG: '1',
   })

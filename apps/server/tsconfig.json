@@ -1,15 +1,12 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "module": "CommonJS",
-    "moduleResolution": "Node",
+    // Node16：TS 7 会移除 node10 解析。产物形态仍为 CJS —— 由 apps/server/package.json 的 type: commonjs 决定
+    "module": "Node16",
+    "moduleResolution": "Node16",
     "target": "ES2022",
-    "lib": [
-      "ES2022"
-    ],
-    "types": [
-      "node"
-    ],
+    "lib": ["ES2022"],
+    "types": ["node"],
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "noEmit": false,
@@ -18,8 +15,5 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "include": [
-    "src/**/*.ts",
-    "../../packages/contracts/src/**/*.ts"
-  ]
+  "include": ["src/**/*.ts"]
 }

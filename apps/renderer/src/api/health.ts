@@ -42,22 +42,17 @@ async function getJson<T>(url: string, timeoutMs = 3000): Promise<ProbeResult<T>
 export const probeServer = (): Promise<ProbeResult<HelloPayload>> =>
   getJson<HelloPayload>(`${SERVER_BASE}/api/v1/hello`)
 
-/** core 代理返回的形态：`{ reachable, status, ms, body }` */
-export interface GisProbe {
-  reachable: boolean
-  status: number | null
-  ms: number
-  body: unknown
+export interface GisHealth {
+  status?: string
+  version?: string
+  uptimeSeconds?: number
+  [key: string]: unknown
 }
 
 /**
- * GIS 探活走 core 代理（`/api/v1/gis/health`），**不直接打 18082**：
- * 第三方产物不保证带 CORS 头，跨源会被浏览器拦掉，表现成"服务起来了却显示不可用"。
+ * GIS 探活**直连 18082**，与 core 是两个独立服务，互不代理。
+ * 直连的前提是对方允许跨源：geoserver-ts 的 `http.cors` 默认 `{ enabled: true, origins: ['*'] }`。
+ * 若将来换成不带 CORS 的引擎，要么在它自己那侧配 CORS，要么给渲染层加同源代理——
+ * 不要退回"core 转发"，那会让两个服务在故障上互相牵连。
  */
-export const probeGis = async (): Promise<ProbeResult<GisProbe>> => {
-  const result = await getJson<GisProbe>(`${SERVER_BASE}/api/v1/gis/health`)
-  if (result.state === 'ok' && result.body && !result.body.reachable) {
-    return { ...result, state: 'fail', message: `GIS 未响应（${result.body.ms}ms）` }
-  }
-  return result
-}
+export const probeGis = (): Promise<ProbeResult<GisHealth>> => getJson<GisHealth>(`${GIS_BASE}/health`)
