@@ -55,10 +55,27 @@ let bootState: BootState = {
 
 const repoRoot = (): string => app.getAppPath()
 
-function resolveEntry(devRelative: string, packagedRelative: string): string {
+/**
+ * 服务端与渲染层都在 asar 内（`app.getAppPath()` 打包后就是 `resources/app.asar`）。
+ * 服务端必须留在 asar 里：它 require 的 fastify/@nestjs 依赖也打进了 asar，
+ * 一旦挪到 resources 下，模块解析就找不到这些依赖。
+ */
+function serverEntry(): string {
+  return path.join(repoRoot(), 'apps/server/dist/main.js')
+}
+
+/** GIS 自带 node_modules 与原生 .node（sharp），必须放在 asar 外，用 resources 下的副本 */
+function gisEntry(): string {
   return app.isPackaged
-    ? path.join(process.resourcesPath, packagedRelative)
-    : path.join(repoRoot(), devRelative)
+    ? path.join(process.resourcesPath, 'gis/server.mjs')
+    : path.join(repoRoot(), 'services/gis/server.mjs')
+}
+
+/** 图标：dev 读仓库 build/，打包后读 extraResources 里的 icon.png（asar 内不含 build/） */
+function iconFile(name: 'icon.png'): string {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, name)
+    : path.join(repoRoot(), 'build', name)
 }
 
 function updateBoot(patch: Partial<BootState>): void {
@@ -141,7 +158,7 @@ function startServices(): void {
     })
   })
 
-  const server = startChild('server', resolveEntry('apps/server/dist/main.js', 'server/main.js'), {
+  const server = startChild('server', serverEntry(), {
     CORE_PORT: String(SERVER_PORT),
     CORE_HOST: '127.0.0.1',
     APP_VERSION: app.getVersion(),
@@ -151,10 +168,10 @@ function startServices(): void {
   if (!server) updateBoot({ server: 'failed', message: '服务端产物缺失（请先 pnpm build:apps）' })
 
   // geoserver-ts 默认监听 0.0.0.0，必须显式收敛到回环
-  const gisEntry = resolveEntry('services/gis/server.mjs', 'gis/server.mjs')
+  const gisPath = gisEntry()
   const gis = startChild(
     'gis',
-    gisEntry,
+    gisPath,
     {
       NODE_ENV: 'production',
       GEOSERVER_TS_DEMO: 'false',
@@ -164,7 +181,7 @@ function startServices(): void {
     },
     // cwd 必须是产物自己的目录：管理界面的 `http.webDir`（默认 `dist/web`）按 cwd 解析，
     // 否则 /geoserver/web 只会返回"管理界面尚未构建"。
-    path.dirname(gisEntry),
+    path.dirname(gisPath),
   )
   if (!gis) updateBoot({ gis: 'missing' })
 }
@@ -234,7 +251,7 @@ function hideWindow(): void {
 }
 
 function trayIcon(): Electron.NativeImage {
-  const iconPath = path.join(repoRoot(), 'build/icon.png')
+  const iconPath = iconFile('icon.png')
   if (!existsSync(iconPath)) return nativeImage.createEmpty()
   return nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 })
 }
@@ -282,7 +299,7 @@ function refreshTray(): void {
 }
 
 function createWindow(): void {
-  const iconPath = path.join(repoRoot(), 'build/icon.png')
+  const iconPath = iconFile('icon.png')
   mainWindow = new BrowserWindow({
     width: 1180,
     height: 760,

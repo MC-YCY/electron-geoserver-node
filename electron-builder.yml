@@ -7,14 +7,19 @@ directories:
 
 # 复用本机已安装的 Electron，离线打包不再下载 zip
 electronDist: node_modules/electron/dist
-electronLanguages:
-  - zh-CN
-  - en-US
+# 注：不设 electronLanguages。精简语言包会让 electron-builder 批量删除 locales/*.pak，
+# 部分环境（沙箱/杀软）会拦截这类批量删除；要瘦身时再加，并在正常机器上构建。
 
 asar: true
 files:
   - package.json
+  # 内层 package.json 必须打进包：它们声明 type: commonjs，是 Node 判断 CJS/ESM 的最近依据。
+  # 少了它们，asar 根 package.json 的 type: module 会让主进程与 server 被当成 ESM（exports is not defined）。
+  - apps/desktop/package.json
+  - apps/server/package.json
   - apps/desktop/dist/**/*
+  # 服务端进 asar：它 require 的 fastify/@nestjs 也在 asar 内，挪到 resources 下会解析不到
+  - apps/server/dist/**/*
   - apps/renderer/dist/**/*
 
 # 原生模块不能留在 asar 内（无法 dlopen）
@@ -22,27 +27,45 @@ asarUnpack:
   - '**/*.node'
 
 extraResources:
-  # 服务端产物（NestJS）。模板阶段依赖根 node_modules；正式项目建议用 pnpm deploy 精简后再拷
-  - from: apps/server/dist
-    to: server
-  # GIS 引擎产物（geoserver-ts 官方 bundle + sharp）
+  # GIS 引擎（geoserver-ts bundle + 管理界面 dist/web）
+  # 必须放 asar 外：自带依赖树与原生 .node 要按真实路径解析
   - from: services/gis
     to: gis
     filter:
       - '**/*'
+      - '!node_modules/**'
       - '!**/*.pdb'
       - '!logs/**'
+  # 依赖单独拷一次：electron-builder 默认跳过 node_modules，不显式加会漏掉 sharp → GIS 起不来
+  - from: services/gis/node_modules
+    to: gis/node_modules
+    filter:
+      - '**/*'
+      - '!**/*.pdb'
+      - '!**/src/**'
+      - '!**/*.h'
+      - '!**/*.cc'
+      - '!**/*.gyp'
   - from: build/icon.png
     to: icon.png
 
-compression: maximum
+# normal 而非 maximum：GIS 侧 26MB 原生依赖在 ultra 压缩下要多花十几分钟，模板阶段不值得
+compression: normal
+
 win:
   target:
-    - dir
-  artifactName: ${productName}-${version}-${arch}.${ext}
+    - nsis
+  icon: build/icon.ico
+  artifactName: ${productName}-${version}-Setup.${ext}
+
 nsis:
   oneClick: false
-  allowToChangeInstallationDirectory: true
   perMachine: false
+  allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: SA Box
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  # 卸载不删用户数据（GIS 数据目录在 %APPDATA%）
   deleteAppDataOnUninstall: false
