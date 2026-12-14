@@ -55,7 +55,7 @@ sa-box/
 │  │     ├─ views/startup/   启动页：进度 + 重试 + 就绪后自动回到原目标
 │  │     ├─ views/home/      工作台：三张探活卡（壳 / 服务端 / GIS）
 │  │     ├─ api/runtime.ts   ensureServerReady / retryBoot（真实请求判定）
-│  │     ├─ api/health.ts    两个端口的探针（页面展示用）
+│  │     ├─ api/health.ts    探活（服务端直连；GIS 走 core 代理）
 │  │     ├─ api/desktop.ts   唯一访问 IPC 的入口
 │  │     ├─ components/      TitleBar / StatusDot（原有组件）
 │  │     ├─ stores/{theme,runtime}.ts  主题 / 启动状态
@@ -66,8 +66,8 @@ sa-box/
 │     └─ src/
 │        ├─ main.ts          监听 127.0.0.1:19000
 │        ├─ app.module.ts
-│        ├─ common/api-exception.filter.ts
-│        └─ modules/hello/{hello.module.ts,hello.controller.ts}
+│        ├─ common/{api-exception.filter.ts,time.ts}
+│        └─ modules/hello/… + modules/gis/…（GIS 探活代理）
 └─ services/
    └─ gis/                   geoserver-ts sidecar（产物，不参与 workspace 构建）
       ├─ server.mjs          geoserver-ts 官方 bundle
@@ -87,12 +87,16 @@ sa-box/
 
 ```text
 Electron 主进程
- ├─ fork  apps/server/dist/main.js        127.0.0.1:19000   （NestJS，/api/v1/hello）
+ ├─ fork  apps/server/dist/main.js        127.0.0.1:19000   （NestJS：/api/v1/hello、/api/v1/gis/health 代理）
  └─ spawn services/gis/server.mjs         127.0.0.1:18082   （geoserver-ts，/geoserver/…）
-      ▲
-      │ 渲染层直接 fetch 两个端口探活（不经 IPC）
+      ▲                                         ▲
+      │ 渲染层只跟 core 打交道（同源 / 已开 CORS）  │ core 服务端代理（避免第三方 CORS 不确定）
  BrowserWindow ──Vite(dev 5173) / 静态文件(prod)
 ```
+
+> 踩过的坑：渲染层与接口不同源（dev 是 5173，打包后是 `file://` → `Origin: null`）。
+> Nest 默认不发 CORS 头时，浏览器会拦掉响应，**表现为"服务都起来了，启动页一直转圈"**。
+> 因此 core 必须 `enableCors({ origin: true })`；GIS 因为 CORS 头不可控，统一走 core 代理。
 
 要点：
 
@@ -187,7 +191,7 @@ GET /api/v1/hello
 
 1. 产物放 `services/<name>/`（不参与 workspace 构建）。
 2. `apps/desktop/src/main/index.ts` 的 `SERVICES` 常量加一条：`{ id, entry, port, env }`。
-3. 前端 `api/health.ts` 加一个探针，标题栏/卡片自动显示。
+3. 前端 `api/health.ts` 加一个探针（**经 core 代理**，别让渲染层跨源直连第三方产物）。
 
 ---
 

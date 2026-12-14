@@ -42,9 +42,22 @@ async function getJson<T>(url: string, timeoutMs = 3000): Promise<ProbeResult<T>
 export const probeServer = (): Promise<ProbeResult<HelloPayload>> =>
   getJson<HelloPayload>(`${SERVER_BASE}/api/v1/hello`)
 
-export interface GisHealth {
-  status?: string
-  [key: string]: unknown
+/** core 代理返回的形态：`{ reachable, status, ms, body }` */
+export interface GisProbe {
+  reachable: boolean
+  status: number | null
+  ms: number
+  body: unknown
 }
 
-export const probeGis = (): Promise<ProbeResult<GisHealth>> => getJson<GisHealth>(`${GIS_BASE}/health`)
+/**
+ * GIS 探活走 core 代理（`/api/v1/gis/health`），**不直接打 18082**：
+ * 第三方产物不保证带 CORS 头，跨源会被浏览器拦掉，表现成"服务起来了却显示不可用"。
+ */
+export const probeGis = async (): Promise<ProbeResult<GisProbe>> => {
+  const result = await getJson<GisProbe>(`${SERVER_BASE}/api/v1/gis/health`)
+  if (result.state === 'ok' && result.body && !result.body.reachable) {
+    return { ...result, state: 'fail', message: `GIS 未响应（${result.body.ms}ms）` }
+  }
+  return result
+}

@@ -23,7 +23,7 @@ pnpm dev             # 起 Vite + Electron（壳会自动拉起 server 与 gis�
 > `pnpm dev` 依赖 `concurrently` + `wait-on`：等 5173 就绪后再启 Electron。
 > 想分开调：两个终端分别跑 `pnpm dev:renderer` 与 `pnpm dev:shell`。
 
-首页三张卡分别验证：**桌面壳**（IPC 可用）、**服务端**（`/api/v1/hello`）、**GIS**（`/health`）。
+首页三张卡分别验证：**桌面壳**（IPC 可用）、**服务端**（`/api/v1/hello`）、**GIS**（`/api/v1/gis/health`，由 core 代理）。
 哪张红就说明哪一环没起来；GIS 显示"不可用"通常是产物没放或 18082 被占。
 
 ### 启动门：服务端就绪后才进业务页
@@ -47,7 +47,7 @@ apps/
     src/preload/index.ts   白名单桥：appInfo / openExternal / 窗口控制
   renderer/                Vue 3 + Ant Design Vue（Vite）
     src/views/home/        模板首页：三个探活卡片
-    src/api/health.ts      探活（直连端口，不走 IPC）
+    src/api/health.ts      探活（服务端直连；GIS 走 core 代理，避免跨源）
     src/styles/            设计 token / 主题 / AntD 覆写（**原样保留**）
   server/                  NestJS + Fastify
     src/modules/hello/     唯一的接口

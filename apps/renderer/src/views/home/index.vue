@@ -39,8 +39,8 @@ const serverDetail = computed(() => {
 
 const gisDetail = computed(() => {
   if (gis.value.state !== 'ok') return gis.value.message ?? '—'
-  const body = gis.value.body as { status?: string } | undefined
-  return `status=${body?.status ?? 'ok'}`
+  const body = gis.value.body as { status?: number | null; ms?: number } | undefined
+  return body ? `HTTP ${body.status ?? '-'} · 代理耗时 ${body.ms ?? '—'}ms` : '—'
 })
 
 async function refresh(): Promise<void> {
@@ -110,7 +110,7 @@ onUnmounted(() => {
             <h2>GIS 引擎</h2>
             <StatusDot :tone="tone(gis.state)" :label="label(gis.state)" />
           </div>
-          <p class="endpoint mono small">{{ GIS_BASE }}/health</p>
+          <p class="endpoint mono small">{{ SERVER_BASE }}/api/v1/gis/health（core 代理 {{ GIS_BASE }}）</p>
           <p class="detail">{{ gisDetail }}</p>
           <p class="muted small">耗时 {{ gis.ms ?? '—' }} ms</p>
         </section>

@@ -19,6 +19,12 @@ async function bootstrap(): Promise<void> {
     { logger: ['error', 'warn', 'log'] },
   )
   app.setGlobalPrefix('api/v1')
+  /**
+   * 渲染层与接口是不同源（dev: 5173；打包: file://，Origin 为 null）。
+   * 不开 CORS 的话浏览器会直接拦掉响应 —— 表现为"服务明明起来了，页面一直转圈"。
+   * 服务只监听回环，没有对外暴露面，这里放开来源是安全的。
+   */
+  app.enableCors({ origin: true, credentials: false })
   app.useGlobalFilters(new ApiExceptionFilter())
   app.enableShutdownHooks()
 
@@ -40,10 +46,15 @@ async function bootstrap(): Promise<void> {
    * 兜住"壳被强杀"：桌面壳以管道形式接我们的 stdin，壳消失时管道 EOF。
    * 不这样处理的话，Electron 崩溃/taskkill 后会留下占着 19000 的孤儿进程，
    * 下次启动直接起不来（现场表现是"莫名其妙的端口占用"）。
+   *
+   * 用环境变量显式开启，而不是靠 `stdin.isTTY` 判断：
+   * 后台/管道方式手动启动时 stdin 同样不是 TTY（且立刻 EOF），误判成"父进程退出"会让人以为服务起不来。
    */
-  process.stdin.on('end', () => void shutdown('父进程退出(stdin EOF)'))
-  process.stdin.on('close', () => void shutdown('父进程退出(stdin close)'))
-  process.stdin.resume()
+  if (process.env.CORE_PARENT_WATCHDOG === '1') {
+    process.stdin.on('end', () => void shutdown('父进程退出(stdin EOF)'))
+    process.stdin.on('close', () => void shutdown('父进程退出(stdin close)'))
+    process.stdin.resume()
+  }
 }
 
 void bootstrap().catch((error: unknown) => {

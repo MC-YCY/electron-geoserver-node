@@ -95,6 +95,10 @@ function startServices(): void {
     CORE_PORT: String(SERVER_PORT),
     CORE_HOST: '127.0.0.1',
     APP_VERSION: app.getVersion(),
+    // core 代理 GIS 时要用同一个端口，别让两边各按默认值猜
+    GIS_PORT: String(GIS_PORT),
+    // 允许服务端在壳消失（stdin 管道 EOF）时自行退出，避免孤儿进程占端口
+    CORE_PARENT_WATCHDOG: '1',
   })
   if (!server) updateBoot({ server: 'failed', message: '服务端产物缺失（请先 pnpm build:apps）' })
 
