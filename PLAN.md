@@ -74,6 +74,7 @@ sa-box/
 └─ services/
    └─ gis/                   geoserver-ts sidecar（产物，不参与 workspace 构建）
       ├─ server.mjs          geoserver-ts 官方 bundle
+      ├─ dist/web/           管理界面 SPA（/geoserver/web，按 cwd 解析）
       ├─ package.json        只声明 sharp
       ├─ VERSION             来源版本 + git 短哈希
       └─ README.md           如何同步/启动/端口约束

@@ -1,5 +1,4 @@
 node_modules/
-dist/
 release/
 *.log
 .DS_Store
@@ -9,5 +8,9 @@ Thumbs.db
 userdata/
 .env.local
 
-# 第三方产物：入口/清单提交，安装出的原生依赖不提交
+# 构建产物：只忽略三个 app 自己的 dist（GIS 的 dist/web 是随包分发的产物，必须提交）
+/dist/
+/apps/*/dist/
+
+# 第三方产物：入口/清单/管理界面提交，安装出的原生依赖不提交
 services/gis/node_modules/

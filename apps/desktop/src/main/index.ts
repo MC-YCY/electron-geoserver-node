@@ -79,7 +79,12 @@ function updateBoot(patch: Partial<BootState>): void {
   refreshTray()
 }
 
-function startChild(name: string, entry: string, env: NodeJS.ProcessEnv): ChildProcess | null {
+function startChild(
+  name: string,
+  entry: string,
+  env: NodeJS.ProcessEnv,
+  cwd?: string,
+): ChildProcess | null {
   if (!existsSync(entry)) {
     console.warn(`[shell] ${name} 产物不存在，已跳过：${entry}`)
     return null
@@ -88,6 +93,7 @@ function startChild(name: string, entry: string, env: NodeJS.ProcessEnv): ChildP
   // 末位 'ipc' 不能省：fork 依赖它建父子通道，否则直接抛 ERR_CHILD_PROCESS_IPC_REQUIRED
   const child = fork(entry, [], {
     env: { ...process.env, ...env },
+    ...(cwd ? { cwd } : {}),
     stdio: ['pipe', 'inherit', 'inherit', 'ipc'],
   })
   child.on('exit', (code, signal) => {
@@ -145,13 +151,21 @@ function startServices(): void {
   if (!server) updateBoot({ server: 'failed', message: '服务端产物缺失（请先 pnpm build:apps）' })
 
   // geoserver-ts 默认监听 0.0.0.0，必须显式收敛到回环
-  const gis = startChild('gis', resolveEntry('services/gis/server.mjs', 'gis/server.mjs'), {
-    NODE_ENV: 'production',
-    GEOSERVER_TS_DEMO: 'false',
-    GEOSERVER_TS_DATA_DIR: path.join(app.getPath('userData'), 'gis'),
-    GEOSERVER_TS__HTTP__PORT: String(GIS_PORT),
-    GEOSERVER_TS__HTTP__HOST: '127.0.0.1',
-  })
+  const gisEntry = resolveEntry('services/gis/server.mjs', 'gis/server.mjs')
+  const gis = startChild(
+    'gis',
+    gisEntry,
+    {
+      NODE_ENV: 'production',
+      GEOSERVER_TS_DEMO: 'false',
+      GEOSERVER_TS_DATA_DIR: path.join(app.getPath('userData'), 'gis'),
+      GEOSERVER_TS__HTTP__PORT: String(GIS_PORT),
+      GEOSERVER_TS__HTTP__HOST: '127.0.0.1',
+    },
+    // cwd 必须是产物自己的目录：管理界面的 `http.webDir`（默认 `dist/web`）按 cwd 解析，
+    // 否则 /geoserver/web 只会返回"管理界面尚未构建"。
+    path.dirname(gisEntry),
+  )
   if (!gis) updateBoot({ gis: 'missing' })
 }
 
