@@ -220,6 +220,21 @@ dist/assets/mars3d-cesium/          14 MB      （Assets / Workers / Widgets / T
 
 ---
 
+## 补充观察（bundle 独立启动的日志）
+
+用 `vendor/gis/server.mjs` 独立启动、跑完 REST 探测后主动终止，日志里暴露两件小事：
+
+| 现象 | 含义 | 处置 |
+|---|---|---|
+| `pretty 日志不可用（unable to determine transport target for "pino-pretty"）` | `pino-pretty` 在 bundle 里被外置，开发态默认 transport 找不到 | 生产/打包运行设 `NODE_ENV=production`（或 config 里关 pretty），避免每次启动一条误导性告警 |
+| 启动横幅 `version: 0.47.0`，而源仓库 `package.json` 是 `0.48.0` | 提交的 `dist/server.mjs` 建于版本号 bump 之前，产物落后于版本号 | `vendor/gis/VERSION` 里同时记录源仓库版本与 git 哈希；**运行时真实版本以 `GET /geoserver/rest/about/version.json` 为准**，P4 的健康检查顺便校验 |
+| `url: http://localhost:8080/geoserver` | 再次印证 `http.publicUrl` 不吃环境变量，回落到默认值 | 与 §P0-2 结论一致：写 `config.json` |
+| 进程退出码 1 / 127 | 均为 `Stop-Process` 主动终止所致，不是崩溃 | 无需处理 |
+
+同时确认：干净数据目录下 `workspaces: 0 / layers: 0`，不会带出演示数据（`GEOSERVER_TS_DEMO=false` 生效）。
+
+---
+
 ## 待办
 
 1. 剩下未验的只有一项：**Electron 渲染进程内的 WebGL 实际出图**（低配机降帧、驱动黑名单），放到 P6 首个地图页一起验。
