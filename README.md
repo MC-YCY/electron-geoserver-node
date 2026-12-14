@@ -26,9 +26,11 @@ pnpm dev              # Vite + 主进程监听 + 自动拉起 Electron
 | `pnpm dev` | 开发模式（Renderer HMR，主进程改动自动重启 Electron） |
 | `pnpm dev:renderer` | 只起 Vite，供浏览器调试页面 |
 | `pnpm dev:desktop` | 只起桌面壳（需另开 `pnpm dev:renderer`） |
-| `pnpm typecheck` | 主进程 `tsc` + 渲染层 `vue-tsc` |
+| `pnpm dev:core` | 编译并启动 core 进程（NestJS，`127.0.0.1:19000`） |
+| `pnpm build:core` | 只编译 core（tsc 直出 CJS） |
+| `pnpm typecheck` | 主进程 + core `tsc`，渲染层 `vue-tsc` |
 | `pnpm test` | Vitest 单元测试 |
-| `pnpm build` | 构建主进程（esbuild）与渲染层（Vite） |
+| `pnpm build` | 构建主进程、core 与渲染层 |
 | `pnpm package:win:dir` | 输出未封装目录（绿色版基础） |
 | `pnpm package:win:nsis` | 输出 NSIS 安装包 |
 

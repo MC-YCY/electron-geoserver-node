@@ -240,8 +240,10 @@ vendor/
 
 ### D10 构建与打包
 
-- core：esbuild 打包成单文件 `core.mjs`（CJS/ESM 任一，随 Electron 版本定），`better-sqlite3`、`sharp` 等原生模块外置为 `node_modules` 并 `asarUnpack`；N-API 构建下**不需要 rebuild**，只保证 `.node` 不被塞进 asar。
-- gis：直接拷 `vendor/gis/dist`（其官方 bundle 已含依赖，原生模块同样外置）。
+- core：**tsc 直出 CJS**（`apps/server/dist/apps/server/src/main.js`，`apps/server/package.json` 声明 `type: commonjs`），运行时依赖 `node_modules`。
+  - 试过 esbuild 打包，**放弃**：① Nest 的 DI 需要 `emitDecoratorMetadata` 生成的 `design:paramtypes`，esbuild 不支持，只能 tsc 生成后再打第二遍；② 第二遍把 tsc 的 CJS 产物再 bundle 时，`@Module({ imports: [X] })` 里的 `X` 在求值时为 `undefined`（esbuild 的 CJS 图求值顺序与 Node 的 require 缓存语义不一致，Nest 这种带循环引用的模块树必踩），实测报 `Reflect.getMetadata` 拿到非对象。
+  - 影响：P7 打包必须收 `node_modules`（Nest 全家桶纯 JS，体积可控）；`.node`（better-sqlite3 prebuilds、sharp）走 `asarUnpack`，N-API 构建下**不需要 rebuild**。
+- gis：直接拷 `vendor/gis/`（其官方 bundle 已含依赖，原生模块同样外置）。
 - renderer：Vite 构建，产物由 core 作为静态目录托管（同时进 asar，供 core 读取）。
 - 迁移文件：`drizzle/**` 拷进包内，`migrate()` 用绝对路径定位。
 

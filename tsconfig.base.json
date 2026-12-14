@@ -17,6 +17,8 @@
     "paths": {
       "@gis/shared": ["./packages/shared/src/index.ts"],
       "@gis/shared/*": ["./packages/shared/src/*"],
+      "@gis/contracts": ["./packages/contracts/src/index.ts"],
+      "@gis/contracts/*": ["./packages/contracts/src/*"],
       "@gis/port-manager": ["./packages/port-manager/src/index.ts"],
       "@gis/config-manager": ["./packages/config-manager/src/index.ts"],
       "@gis/health-check": ["./packages/health-check/src/index.ts"],

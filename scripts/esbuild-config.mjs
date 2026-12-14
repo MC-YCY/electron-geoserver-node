@@ -5,6 +5,7 @@ export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 
 export const alias = {
   '@gis/shared': path.join(root, 'packages/shared/src/index.ts'),
+  '@gis/contracts': path.join(root, 'packages/contracts/src/index.ts'),
   '@gis/port-manager': path.join(root, 'packages/port-manager/src/index.ts'),
   '@gis/config-manager': path.join(root, 'packages/config-manager/src/index.ts'),
   '@gis/health-check': path.join(root, 'packages/health-check/src/index.ts'),
