@@ -22,6 +22,9 @@
 **保留**：Electron 壳骨架、`packages/{shared,port-manager,config-manager,health-check,log-manager,service-manager}` 六个包的机制与测试、前端设计 Token 与布局、`--self-test` / `--capture-ui` 自检能力。
 **抛弃**：`services/` 全部产物、RuoYi 的 `sys_*` 19 张表与用户权限体系、MySQL / Redis / JDK / Maven 相关全部代码路径。
 
+> **P0 状态（2026-12-14）**：7 项中 4 项通过、1 项部分通过、2 项待装 Electron 后补测。
+> 结论与偏差见 `docs/spikes/p0-report.md`，本文 §7.1 / D5 / §10.3 / §11 已按实测修正。
+
 ---
 
 ## 1. 范围与非目标
@@ -189,13 +192,14 @@ vendor/
   2. 崩溃隔离：栅格渲染吃内存/CPU，隔离后崩了不影响业务 API，`ServiceManager` 重启即可。
   3. 升级 = 换一个产物目录，不需要动本仓库依赖树（对方 45 个包 + 巨型 workspace）。
   4. 对方已有完整测试与 `pnpm bundle`，直接复用其发布节奏。
-- 启动配置（已核实键名）：
+- 启动配置（P0 已核实键名与实际行为）：
   - `GEOSERVER_TS_DATA_DIR=<userdata>/data/gis`
   - `GEOSERVER_TS_CONFIG=<userdata>/config/gis.config.json`
-  - `GEOSERVER_TS__HTTP__PORT=18082`、`GEOSERVER_TS__HTTP__HOST=127.0.0.1`、`GEOSERVER_TS__HTTP__PUBLICURL=http://127.0.0.1:18082/geoserver`
+  - `GEOSERVER_TS__HTTP__PORT=18082`、`GEOSERVER_TS__HTTP__HOST=127.0.0.1`（env 可用）
+  - **`publicUrl` 不能用 env 设置**：环境变量按 `__` 分段后小写化，匹配不到 camelCase 键；只能写进 `config.json`
   - **注意**：其默认 `http.host` 是 `0.0.0.0`，必须显式改 `127.0.0.1`。
-- 管理鉴权：首次启动生成随机管理员口令，写 `secrets.json`（safeStorage），core 用它做 Basic Auth；不向渲染层暴露。
-- **P0 验证项**：`coveragestore` 用 `connectionParameters.url = file:/绝对路径.tif` 能否"只引用不拷贝"（其 GeoTIFF provider 已支持解析 `file:` 绝对路径），以及 `coverage.json` 是否返回 `latLonBoundingBox`。
+- 管理鉴权：其默认口令是公开的 `admin/geoserver`（仅打印告警）。首启生成随机口令写入 `secrets.json`（safeStorage），并通过 `config.json` 种子或 `POST /rest/security/...` 改掉；不向渲染层暴露。
+- **P0 已验证**：`coveragestore` 的 `url` 必须是**纯绝对路径**（`file:` URL 会被解析成 `/D:/...` 而打不开文件）；`POST coverages` 不会建图层，须显式 `POST /rest/layers`；`coverage.json` 不返回 `latLonBoundingBox`，bbox/CRS 由 core 用 `geotiff` 解析后写入。详见 `docs/spikes/p0-report.md`。
 - 备选：同进程内嵌（省一个进程，但需把它的 45 个包打进 core bundle，且一个崩溃全挂）；源码并入 monorepo（联调最爽，仓库复杂度失控）。
 
 ### D6 AI 识别：保留 Python sidecar，抽接口
@@ -208,7 +212,12 @@ vendor/
 ### D7 前端地图：mars3d（Cesium）+ 本地静态资源
 
 - `pnpm add mars3d mars3d-cesium @turf/turf` + `vite-plugin-mars3d`（自动处理 `CESIUM_BASE_URL` 与 `Workers/Assets/Widgets/ThirdParty` 拷贝）。
-- 因为渲染层由 core 以 HTTP 提供，Cesium 静态资源走 `/cesium/**` 同源路径，**不使用 `file://`**（避免 Worker/CORS/MIME 三类坑）。
+- **P0 已实测**（3.12.3 / mars3d-cesium 1.148.0 / vite-plugin-mars3d 4.3.1 / Vite 7.3.8）两处必配：
+  1. CSS 在包根：`import 'mars3d/mars3d.css'`（3.12 起没有 `dist/`）。
+  2. 插件会把自身包路径**追加**进 `build.commonjsOptions.include`；不显式写 `/node_modules/` 时默认值被替换，`@turf/*` 的 CJS 依赖报 `default is not exported`。修法：`build.commonjsOptions = { include: [/node_modules/] }`。
+- 插件默认注入 `/assets/mars3d-cesium/Cesium.js` 全局脚本 + `window.CESIUM_BASE_URL`，静态资源实测 **14 MB**。
+  P6 需二选一：`mars3dPlugin({ useExternal: true })`（推荐，bundle 只留业务代码）或自行拷资源后 ESM 引入。
+- 因为渲染层由 core 以 HTTP 提供，Cesium 静态资源走 `/assets/mars3d-cesium/**` 同源路径，**不使用 `file://`**（避免 Worker/CORS/MIME 三类坑）。
 - 图层：
   - 影像：`mars3d.layer.WmsLayer({ url: 'http://127.0.0.1:18082/geoserver/{ws}/wms', layers: 'ws:layer' })`
   - 底图（可选）：`WmtsLayer` 指向 geoserver-ts 的 `GoogleMapsCompatible` 网格集
@@ -330,23 +339,31 @@ WebSocket：`ws://127.0.0.1:19000/ws/identify`
 
 ### 7.1 发布流程（分组 × TIF）
 
+> 以下流程是 **P0 实测修正后**的版本，与现有 Java `GeoServerClient` 有三处不同，见 `docs/spikes/p0-report.md` §P0-3。
+
 ```text
 1. 选中 TIF 文件/文件夹 → 记录 file_path（不拷贝）
+   └─ core 用 geotiff 先解析 bbox + CRS；无内嵌仿射/地理参考则直接报错，不写库
 2. workspace = `gis_ai_{groupId}`（沿用现状命名，便于对比排查）
    GET /rest/workspaces/{ws}.json → 404 则 POST /rest/workspaces
 3. POST /rest/workspaces/{ws}/coveragestores
    { coveragestore: { name, type: 'GeoTIFF', enabled: true, workspace,
-                      url: 'file:/D:/data/x.tif' } }
+                      url: 'D:/data/x.tif' } }        ← 纯绝对路径，不能是 file: URL
 4. POST /rest/workspaces/{ws}/coveragestores/{name}/coverages
-   { coverage: { name, nativeName: <文件名去扩展名>, title, enabled: true } }
-5. GET  /rest/workspaces/{ws}/coveragestores/{name}/coverages/{name}.json
-   → latLonBoundingBox → 存 bbox
+   { coverage: { name, nativeName: <文件名去扩展名>, title, enabled: true,
+                 srs: 'EPSG:4326',                       ← core 解析所得
+                 latLonBoundingBox: { minx, miny, maxx, maxy } } }   ← 必须显式传，catalog 不解析栅格
+5. POST /rest/layers
+   { layer: { name, workspace, resource: { name, workspace, '@class': 'coverage' } } }
+   ↑ 必须显式建图层；geoserver-ts 不会在 POST coverages 时自动发布
 6. 写 biz_project_group_tif（gs_workspace / gs_store / gs_layer / bbox / sort_num）
 ```
 
-- 已存在则复用（幂等），与现有 `GeoServerClient` 语义一致。
+- 已存在则复用（幂等），与现有语义一致。
 - 单个 TIF 发布失败：该行 `gs_layer` 留空并记 `message`，不阻断其余文件；UI 按行显示失败原因。
 - 删除分组/工程：`DELETE /rest/workspaces/{ws}?recurse=true`，失败只记日志（与现状一致）。
+- 吞吐基线（P0 实测，50 张 0.06 MB 图）：**148 ms/个**、10 图层合并出图 597 ms、gis 进程 RSS 134 MB。
+  100 张/组的分组发布约 15 s → 必须有进度反馈，不能阻塞 UI。
 
 ### 7.2 出图与前端
 
@@ -439,7 +456,7 @@ POST /identify/tasks
 | 项 | 现状 | 目标 |
 |---|---|---|
 | `services/` | 963 MB（mysql 448 / runtime 173 / geoserver 126 / java 85 / python 50 / redis 6.7） | 删除 |
-| 新增 | — | `vendor/gis`（≈35 MB，含 sharp 等原生依赖）、`core.mjs`（≈3 MB）、renderer（≈8 MB + Cesium 资源 ≈20 MB）、`ai-service.exe`（52 MB，可选） |
+| 新增 | — | `vendor/gis`（≈35 MB，含 sharp 等原生依赖）、`core.mjs`（≈3 MB）、renderer（≈8 MB + Cesium 静态资源 **14 MB**，P0 实测）、`ai-service.exe`（52 MB，可选） |
 | 安装包 | 339 MB | **≤ 150 MB**（不含 AI 时 ≈ 95 MB） |
 | asar | 整包 | core/renderer 进 asar；`*.node`、`vendor/gis`、`drizzle/**` 走 `asarUnpack` |
 
@@ -455,7 +472,7 @@ POST /identify/tasks
 | **P1 骨架与契约** | 删 `services/`；新增 `apps/server`、`packages/contracts`、`vendor/gis`；workspace/tsconfig/esbuild 调整；zod schema 与错误码 | 可 `pnpm dev` 起壳 + 空 core | `pnpm typecheck` 通过；core 起得来并返回 `/api/v1/system/health` | 2 d |
 | **P2 数据层** | Drizzle schema（7 表 + app_setting + 索引）、迁移执行器、DatabaseModule、repository、内存库单测 | `drizzle/0000_init.sql` | 迁移可重复执行；单测覆盖 upsert 唯一键、分页、级联删除 | 3 d |
 | **P3 业务 API** | project / group / tower / identify / ai 模块；Excel 导入；并发池；WS 网关；错误与日志 | 全部 API + WS | 接口自测全通；识别流程用 mock engine 跑完 120 塔并落库正确 | 4 d |
-| **P4 GIS 集成** | 进程托管与健康；GeoServer REST 客户端；分组影像发布/删除/排序；失败回滚 | `modules/gis` | 真实 TIF 发布 → WMS 出图 → 删除 workspace 全通；发布失败不污染数据 | 3 d |
+| **P4 GIS 集成** | 进程托管与健康；GeoServer REST 客户端；分组影像发布/删除/排序；失败回滚 | `modules/gis` | 真实 TIF 发布 → WMS 出图 → 删除 workspace 全通；发布失败不污染数据。**必须用 100 MB 级真实影像复核**：单图首渲染耗时、识别窗口（512²/300 m）取图耗时、内存峰值（P0 基线：148 ms/个发布、冷 99 ms/热 79 ms、RSS 134 MB，均为 0.06 MB 小图） | 3 d |
 | **P5 壳精简** | ServiceManager 三服务、config 迁移 v3、paths/secrets/ipc、启动页与服务控制台 | 壳可托管全部服务 | `--self-test` 三服务状态真实；端口冲突如实报错；配置迁移回写 | 3 d |
 | **P6 前端重写** | http 层、四个业务页、MarsMap、识别进度联动、控制台减配 | 可交付 UI | 全流程走查：导入工程 → 分组发布 → 识别 → 编辑结果 → 地图回显 | 5 d |
 | **P7 打包交付** | electron-builder、体积校验、安装版冒烟、文档 | NSIS 安装包 | 干净机器安装 → 首启只拉起三服务 → 全流程 → 重启数据仍在；体积达标 | 2 d |
@@ -528,3 +545,4 @@ POST /identify/tasks
 4. 是否需要识别任务取消能力（现状无）。
 5. 是否保留 `--capture-ui` 截图自检（依赖路由稳定后才有意义）。
 6. geoserver-ts 的版本锁定策略（跟 `0.48.x`，还是随其 minor 更新）。
+7. **P0 遗留**：装 Electron 后补测 better-sqlite3（ABI 150）rebuild 与 Electron 内 WebGL 出图；P0 的耗时/内存基线基于 0.06 MB 小图，须用 100 MB 级真实影像复核。
