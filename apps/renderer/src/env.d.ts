@@ -25,6 +25,8 @@ export interface DesktopApi {
       ports: { server: number; gis: number }
     }>
     openExternal(url: string): Promise<boolean>
+    onCloseRequested(listener: () => void): () => void
+    closeAction(action: 'tray' | 'quit'): Promise<'tray' | 'quit' | 'cancel'>
   }
   window: {
     minimize(): Promise<void>

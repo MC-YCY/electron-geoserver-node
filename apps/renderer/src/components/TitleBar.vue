@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useThemeStore } from '@/stores/theme'
 import { desktopAvailable, getDesktop } from '@/api/desktop'
 import BrandMark from '@/styles/icon-svg/BrandMark.vue'
@@ -7,14 +8,48 @@ import ThemeIcon from '@/styles/icon-svg/ThemeIcon.vue'
 import WindowIcon from '@/styles/icon-svg/WindowIcon.vue'
 
 /**
- * 无边框窗口的自绘标题栏：拖动区靠 `.drag-region`，按钮区靠 `.no-drag`。
- * 保留原有视觉（品牌块 + 窗口控制 + 主题切换），去掉面包屑与服务状态（模板不需要）。
+ * 自绘标题栏：拖动区靠 `.drag-region`，按钮区靠 `.no-drag`。
+ * 面包屑来自路由 meta（`breadcrumb` / `backTo`），与旧版一致；
+ * 关闭按钮不直接退程序 —— 壳收到后回 `app:close-requested`，由 App 弹确认框。
  */
+interface Crumb {
+  label: string
+  to?: string
+}
+
+const route = useRoute()
+const router = useRouter()
 const theme = useThemeStore()
 const maximized = ref(false)
 let offState: (() => void) | null = null
 
 const isDesktop = computed(() => desktopAvailable)
+
+const crumbs = computed<Crumb[]>(() => {
+  const list = Array.isArray(route.meta.breadcrumb) ? (route.meta.breadcrumb as Crumb[]) : []
+  const backTo = route.meta.backTo
+  if (typeof backTo === 'string') {
+    return [{ label: String(route.meta.backLabel ?? '返回'), to: backTo }, ...list]
+  }
+  return list
+})
+
+const program = computed<'business' | 'service'>(() =>
+  route.path.startsWith('/service') ? 'service' : 'business',
+)
+
+/** 启动页还没进程序，切换器没有意义（点了也会被守卫挡回来） */
+const showProgramSwitch = computed(() => route.name !== 'startup')
+
+const programOptions = [
+  { label: '业务', value: 'business' },
+  { label: '服务', value: 'service' },
+]
+
+function switchProgram(value: string | number): void {
+  const target = value === 'service' ? '/service/overview' : '/business/tasks'
+  if (route.path !== target) void router.push(target)
+}
 
 onMounted(async () => {
   if (!desktopAvailable) return
@@ -47,12 +82,27 @@ function close(): void {
       <span class="logo" aria-hidden="true">
         <BrandMark :size="17" />
       </span>
-      <span class="name">SA Box</span>
     </div>
+
+    <a-breadcrumb class="crumb no-drag" separator="/">
+      <a-breadcrumb-item v-for="(item, index) in crumbs" :key="`${item.label}-${index}`">
+        <router-link v-if="item.to" :to="item.to">{{ item.label }}</router-link>
+        <span v-else>{{ item.label }}</span>
+      </a-breadcrumb-item>
+    </a-breadcrumb>
 
     <div class="spacer" />
 
     <div class="tools no-drag">
+      <a-segmented
+        v-if="showProgramSwitch"
+        class="program-switch"
+        size="small"
+        :value="program"
+        :options="programOptions"
+        @change="switchProgram"
+      />
+
       <div class="win-controls">
         <button
           class="win-btn theme-toggle"
@@ -67,7 +117,7 @@ function close(): void {
           class="win-btn"
           type="button"
           aria-label="最小化"
-          title="最小化"
+          title="最小化到任务栏"
           :disabled="!isDesktop"
           @click.stop="minimize"
         >
@@ -87,7 +137,7 @@ function close(): void {
           class="win-btn close"
           type="button"
           aria-label="关闭"
-          title="关闭"
+          title="关闭（可选择收进托盘）"
           :disabled="!isDesktop"
           @click.stop="close"
         >
@@ -115,7 +165,6 @@ function close(): void {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
 }
 
 .logo {
@@ -128,11 +177,13 @@ function close(): void {
   background: var(--brand-soft);
 }
 
-.name {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text-primary);
-  letter-spacing: 0.2px;
+.crumb {
+  margin-left: var(--space-2);
+  line-height: 1;
+
+  :deep(a) {
+    color: var(--text-secondary);
+  }
 }
 
 .spacer {
@@ -144,6 +195,11 @@ function close(): void {
   display: flex;
   align-items: center;
   height: 100%;
+  gap: var(--space-2);
+}
+
+.program-switch {
+  margin-right: var(--space-1);
 }
 
 .win-controls {

@@ -1,4 +1,13 @@
-import { app, BrowserWindow, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  Menu,
+  nativeImage,
+  shell,
+  Tray,
+  type IpcMainInvokeEvent,
+} from 'electron'
 import { fork, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
@@ -32,6 +41,9 @@ export interface BootState {
 
 const children: ChildProcess[] = []
 let mainWindow: BrowserWindow | null = null
+let tray: Tray | null = null
+/** 区分"关闭窗口"（收进托盘）与"退出程序"：只有后者允许真正销毁窗口 */
+let isQuitting = false
 let bootStartedAt = Date.now()
 let bootState: BootState = {
   server: 'starting',
@@ -57,8 +69,13 @@ function updateBoot(patch: Partial<BootState>): void {
     console.log(`[shell] boot server=${bootState.server} gis=${bootState.gis} ${bootState.message}`)
   }
   if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('boot:state-changed', bootState)
+    try {
+      mainWindow.webContents.send('boot:state-changed', bootState)
+    } catch {
+      // 退出过程中渲染帧可能已销毁，推状态失败不影响退出
+    }
   }
+  refreshTray()
 }
 
 function startChild(name: string, entry: string, env: NodeJS.ProcessEnv): ChildProcess | null {
@@ -162,6 +179,69 @@ function watchGis(): void {
   })()
 }
 
+/** 窗口回到前台（托盘点击 / 二次启动 / 关闭后重开都走这里） */
+function showWindow(): void {
+  if (!mainWindow) {
+    createWindow()
+    return
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+function hideWindow(): void {
+  mainWindow?.hide()
+}
+
+function trayIcon(): Electron.NativeImage {
+  const iconPath = path.join(repoRoot(), 'build/icon.png')
+  if (!existsSync(iconPath)) return nativeImage.createEmpty()
+  return nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 })
+}
+
+function trayLabel(state: BootState['server'] | BootState['gis']): string {
+  if (state === 'ready') return '已就绪'
+  if (state === 'failed') return '不可用'
+  if (state === 'missing') return '未安装'
+  return '启动中'
+}
+
+/**
+ * 托盘：关闭窗口后程序仍驻留、服务继续跑（与旧版一致）。
+ * 菜单里的状态跟 bootState 同步刷新，避免"看着还是启动中"的错觉。
+ */
+function createTray(): void {
+  if (tray) return
+  tray = new Tray(trayIcon())
+  tray.setToolTip('SA Box')
+  tray.on('click', showWindow)
+  tray.on('double-click', showWindow)
+  refreshTray()
+}
+
+function refreshTray(): void {
+  if (!tray) return
+  tray.setToolTip(`SA Box — 服务端${trayLabel(bootState.server)}`)
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: `服务端：${trayLabel(bootState.server)}`, enabled: false },
+      { label: `GIS：${trayLabel(bootState.gis)}`, enabled: false },
+      { type: 'separator' },
+      { label: '显示主窗口', click: showWindow },
+      { label: '隐藏到托盘', click: hideWindow },
+      { type: 'separator' },
+      {
+        label: '退出',
+        click: () => {
+          isQuitting = true
+          app.quit()
+        },
+      },
+    ]),
+  )
+}
+
 function createWindow(): void {
   const iconPath = path.join(repoRoot(), 'build/icon.png')
   mainWindow = new BrowserWindow({
@@ -210,6 +290,16 @@ function createWindow(): void {
     void mainWindow.loadURL(RENDERER_URL)
   }
 
+  /**
+   * 关闭按钮不直接退程序：交给渲染层确认（收进托盘 / 退出应用）。
+   * 只有 isQuitting（托盘菜单退出、确认框选退出）才真正关闭窗口。
+   */
+  mainWindow.on('close', (event) => {
+    if (isQuitting) return
+    event.preventDefault()
+    mainWindow?.webContents.send('app:close-requested')
+  })
+
   mainWindow.on('closed', () => {
     mainWindow = null
   })
@@ -241,6 +331,19 @@ function registerIpc(): void {
   ipcMain.handle('window:state', () => ({ maximized: mainWindow?.isMaximized() ?? false }))
 
   ipcMain.handle('boot:state', () => bootState)
+  /** 关闭确认框的选择：收进托盘只隐藏窗口，服务继续跑 */
+  ipcMain.handle('app:close-action', (_event, action: unknown) => {
+    if (action === 'tray') {
+      hideWindow()
+      return 'tray'
+    }
+    if (action === 'quit') {
+      isQuitting = true
+      app.quit()
+      return 'quit'
+    }
+    return 'cancel'
+  })
   /** 启动页"重试"：清掉旧状态重新等（子进程还活着就只等待，不重复 fork） */
   ipcMain.handle('boot:retry', async () => {
     bootStartedAt = Date.now()
@@ -273,26 +376,39 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    if (!mainWindow) return
-    if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.focus()
+    // 再次启动时把已有窗口叫回来（可能正藏在托盘里）
+    showWindow()
   })
 
   void app.whenReady().then(() => {
+    // Windows 任务栏/通知需要显式 AppUserModelID，否则托盘气泡与任务栏分组会异常
+    app.setAppUserModelId('com.example.sabox')
     registerIpc()
     startServices()
     // 先开窗（渲染层显示启动页），再等就绪；就绪后由渲染层自动进入业务页
     createWindow()
+    createTray()
     void waitForServer()
     watchGis()
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
+      else showWindow()
     })
   })
 
-  app.on('window-all-closed', () => app.quit())
-  app.on('before-quit', stopServices)
-  app.on('will-quit', stopServices)
+  // 有托盘时关窗不退程序；真正退出走托盘菜单或关闭确认里的「退出应用」
+  app.on('window-all-closed', () => {
+    if (isQuitting) app.quit()
+  })
+  app.on('before-quit', () => {
+    isQuitting = true
+    stopServices()
+  })
+  app.on('will-quit', () => {
+    tray?.destroy()
+    tray = null
+    stopServices()
+  })
   process.on('exit', stopServices)
 }

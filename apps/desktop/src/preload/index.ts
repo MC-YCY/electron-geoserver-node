@@ -4,10 +4,19 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
  * Preload：只暴露白名单能力。
  * 渲染层拿不到 require / fs / child_process，也没有任意命令执行入口。
  */
+function subscribe<T>(channel: string, listener: (payload: T) => void): () => void {
+  const handler = (_event: IpcRendererEvent, payload: T) => listener(payload)
+  ipcRenderer.on(channel, handler)
+  return () => ipcRenderer.removeListener(channel, handler)
+}
+
 const api = {
   app: {
     info: () => ipcRenderer.invoke('app:info'),
     openExternal: (url: string) => ipcRenderer.invoke('app:open-external', url),
+    /** 点了关闭按钮：壳只发通知，具体收进托盘还是退出由渲染层弹确认框决定 */
+    onCloseRequested: (listener: () => void) => subscribe<void>('app:close-requested', listener),
+    closeAction: (action: 'tray' | 'quit') => ipcRenderer.invoke('app:close-action', action),
   },
   window: {
     minimize: () => ipcRenderer.invoke('window:minimize'),

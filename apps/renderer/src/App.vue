@@ -3,21 +3,19 @@ import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import zhCN from 'ant-design-vue/es/locale/zh_CN'
 import TitleBar from '@/components/TitleBar.vue'
+import CloseConfirm from '@/components/CloseConfirm.vue'
 import { buildAntdTheme } from '@/styles/theme'
 import { useThemeStore } from '@/stores/theme'
 import { useRuntimeStore } from '@/stores/runtime'
 
-/** 模板外壳：主题注入 + 标题栏 + 路由出口。新项目在这里加侧边栏/多级布局。 */
+/** 外壳：主题注入 + 标题栏 + 路由出口（布局由路由表决定）+ 关闭确认框 */
 const theme = useThemeStore()
 const runtime = useRuntimeStore()
 const route = useRoute()
 const router = useRouter()
 const antdTheme = computed(() => buildAntdTheme(theme.isDark))
 
-/**
- * 业务页停留期间服务端挂了（壳会把状态推成 failed）：立即退回启动页。
- * 不处理的话，用户下一次点按钮就是一串 ECONNREFUSED —— 与"进入时"同样要防。
- */
+/** 业务页停留期间服务端挂了：立即退回启动页，避免下一次点击全是连接失败 */
 watch(
   () => runtime.boot?.server,
   (state) => {
@@ -32,8 +30,10 @@ watch(
     <div class="app-shell">
       <TitleBar />
       <div class="app-viewport">
+        <!-- 布局由路由表切换，不做额外 key 包装 -->
         <router-view />
       </div>
+      <CloseConfirm />
     </div>
   </a-config-provider>
 </template>
@@ -49,5 +49,8 @@ watch(
 .app-viewport {
   flex: 1;
   min-height: 0;
+  overflow: hidden;
 }
+
+
 </style>

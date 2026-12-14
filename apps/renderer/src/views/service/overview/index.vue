@@ -69,8 +69,8 @@ onUnmounted(() => {
     <div class="page-narrow">
       <header class="page-header">
         <div>
-          <h1>工作台</h1>
-          <p>模板自检：壳、服务端、GIS 三个环节是否就绪。</p>
+          <h1>服务概览</h1>
+          <p>壳、服务端、GIS 三个环节的实时状态；业务页的准入也由这里的探活决定。</p>
         </div>
         <div class="actions">
           <a-button size="small" :loading="server.state === 'checking'" @click="refresh">重新检测</a-button>

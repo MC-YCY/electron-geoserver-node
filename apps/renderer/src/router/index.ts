@@ -1,25 +1,26 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import { businessRoutes } from './modules/business'
+import { serviceRoutes } from './modules/service'
 
 /**
- * 模板路由。
+ * 路由骨架（沿用旧分支的「双程序」结构）：
+ *   /startup           启动页（唯一豁免服务端就绪检查）
+ *   /business/*        业务程序（侧栏 + 内容）
+ *   /service/*         服务管理（独立侧栏）
  *
- * 约定：**业务路由一律 `meta.requiresServer: true`**（默认值就是 true，
- * 只有启动页显式关闭）。这样新加页面不用记着写守卫，也不会在服务未起时发请求。
+ * 约定：业务路由一律要求服务端就绪（守卫默认开启，见 guards.ts）。
  */
 const routes: RouteRecordRaw[] = [
   {
     path: '/startup',
     name: 'startup',
     component: () => import('@/views/startup/index.vue'),
-    meta: { title: '启动中', requiresServer: false },
+    meta: { title: '启动中', requiresServer: false, breadcrumb: [{ label: '启动中' }] },
   },
-  {
-    path: '/',
-    name: 'home',
-    component: () => import('@/views/home/index.vue'),
-    meta: { title: '工作台' },
-  },
-  { path: '/:pathMatch(.*)*', redirect: '/' },
+  businessRoutes,
+  serviceRoutes,
+  { path: '/', redirect: '/business/tasks' },
+  { path: '/:pathMatch(.*)*', redirect: '/business/tasks' },
 ]
 
 export default createRouter({
