@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useThemeStore } from '@/stores/theme'
+import { useRuntimeStore } from '@/stores/runtime'
 import { desktopAvailable, getDesktop } from '@/api/desktop'
 import BrandMark from '@/styles/icon-svg/BrandMark.vue'
 import ThemeIcon from '@/styles/icon-svg/ThemeIcon.vue'
@@ -34,21 +35,45 @@ const crumbs = computed<Crumb[]>(() => {
   return list
 })
 
-const program = computed<'business' | 'service'>(() =>
-  route.path.startsWith('/service') ? 'service' : 'business',
-)
+/**
+ * 总体状态胶囊（旧版样式）：点它进服务管理，服务页里靠面包屑「返回业务程序」回业务。
+ * 不做业务/服务切换器 —— 两个程序各自有入口，标题栏只负责"报状态 + 去处理"。
+ */
+type Tone = 'success' | 'warning' | 'danger' | 'info' | 'muted'
 
-/** 启动页还没进程序，切换器没有意义（点了也会被守卫挡回来） */
-const showProgramSwitch = computed(() => route.name !== 'startup')
+const runtime = useRuntimeStore()
+const inService = computed(() => route.path.startsWith('/service'))
+const showStatus = computed(() => route.name !== 'startup')
 
-const programOptions = [
-  { label: '业务', value: 'business' },
-  { label: '服务', value: 'service' },
-]
+const overall = computed<{ tone: Tone; label: string; hint: string }>(() => {
+  const server = runtime.boot?.server
+  const gis = runtime.boot?.gis
+  if (server === 'failed') {
+    return { tone: 'danger', label: '不可用', hint: '服务端未就绪，点击查看详情' }
+  }
+  if (server === 'ready' && gis === 'ready') {
+    return { tone: 'success', label: '全部就绪', hint: '服务端与 GIS 均可用，打开服务管理' }
+  }
+  if (server === 'ready') {
+    return {
+      tone: 'warning',
+      label: '部分可用',
+      hint: gis === 'missing' ? 'GIS 未放置产物，点击查看' : 'GIS 未就绪，点击查看',
+    }
+  }
+  if (runtime.boot) return { tone: 'info', label: '启动中', hint: '正在等待服务端就绪' }
+  return { tone: 'muted', label: '未连接', hint: '当前不在桌面运行时中，服务状态不可知' }
+})
 
-function switchProgram(value: string | number): void {
-  const target = value === 'service' ? '/service/overview' : '/business/tasks'
-  if (route.path !== target) void router.push(target)
+/** 就绪数量 / 受管数量：与旧版的 `3/4` 同形 */
+const readyCount = computed(() => {
+  const steps = [runtime.boot?.server, runtime.boot?.gis]
+  return steps.filter((step) => step === 'ready').length
+})
+const totalCount = computed(() => (runtime.boot ? 2 : 0))
+
+function openService(): void {
+  if (!inService.value) void router.push('/service/overview')
 }
 
 onMounted(async () => {
@@ -94,14 +119,18 @@ function close(): void {
     <div class="spacer" />
 
     <div class="tools no-drag">
-      <a-segmented
-        v-if="showProgramSwitch"
-        class="program-switch"
-        size="small"
-        :value="program"
-        :options="programOptions"
-        @change="switchProgram"
-      />
+      <a-tooltip v-if="showStatus" :title="overall.hint" placement="bottom">
+        <button
+          class="status-btn"
+          :class="[`tone-${overall.tone}`, { active: inService }]"
+          type="button"
+          @click.stop="openService"
+        >
+          <span class="dot" />
+          <span class="label">{{ overall.label }}</span>
+          <span v-if="totalCount > 0" class="count mono">{{ readyCount }}/{{ totalCount }}</span>
+        </button>
+      </a-tooltip>
 
       <div class="win-controls">
         <button
@@ -198,8 +227,71 @@ function close(): void {
   gap: var(--space-2);
 }
 
-.program-switch {
-  margin-right: var(--space-1);
+/* 总体状态胶囊（沿用旧版样式：圆点 + 文案 + 就绪计数） */
+.status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 11px;
+  margin-right: var(--space-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: var(--surface-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: var(--brand-border);
+    box-shadow: 0 4px 12px var(--brand-softer);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 1px;
+  }
+
+  &.active {
+    border-color: var(--brand-border);
+    background: var(--brand-soft);
+    color: var(--brand-strong);
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--status-muted);
+  }
+
+  &.tone-success .dot {
+    background: var(--status-success);
+  }
+  &.tone-warning .dot {
+    background: var(--status-warning);
+  }
+  &.tone-danger .dot {
+    background: var(--status-danger);
+  }
+  &.tone-info .dot {
+    background: var(--status-info);
+  }
+  /* 未连接（非桌面运行时）用警告色圆点，悬停有说明 */
+  &.tone-muted .dot {
+    background: var(--status-warning);
+  }
+
+  .count {
+    color: var(--text-muted);
+    font-size: 11.5px;
+  }
+
+  &.active .count {
+    color: var(--brand-strong);
+  }
 }
 
 .win-controls {
