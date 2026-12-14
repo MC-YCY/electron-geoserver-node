@@ -18,7 +18,8 @@ export const useRuntimeStore = defineStore('runtime', () => {
   const elapsed = computed(() => Math.round((boot.value?.elapsedMs ?? 0) / 1000))
 
   async function init(): Promise<void> {
-    if (!desktopAvailable) return
+    // 幂等：main.ts / 守卫 / 启动页都会调，重复订阅会让同一个状态推多次
+    if (!desktopAvailable || off) return
     const desktop = getDesktop()
     boot.value = await desktop.boot.getState()
     off = desktop.boot.onStateChange((state) => {
