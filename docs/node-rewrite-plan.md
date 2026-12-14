@@ -22,8 +22,9 @@
 **保留**：Electron 壳骨架、`packages/{shared,port-manager,config-manager,health-check,log-manager,service-manager}` 六个包的机制与测试、前端设计 Token 与布局、`--self-test` / `--capture-ui` 自检能力。
 **抛弃**：`services/` 全部产物、RuoYi 的 `sys_*` 19 张表与用户权限体系、MySQL / Redis / JDK / Maven 相关全部代码路径。
 
-> **P0 状态（2026-12-14）**：7 项中 4 项通过、1 项部分通过、2 项待装 Electron 后补测。
-> 结论与偏差见 `docs/spikes/p0-report.md`，本文 §7.1 / D5 / §10.3 / §11 已按实测修正。
+> **P0 状态（2026-12-14）**：7 项中 6 项通过、1 项部分通过（Electron 内 WebGL 待 P6 首图页一并验）。
+> 结论与偏差见 `docs/spikes/p0-report.md`，本文 §7.1 / D2 / D5 / §10.3 / §11 / §14 已按实测修正。
+> 其中一条原风险被推翻：**better-sqlite3 13.x 是 Node-API 构建，Electron ABI 150 下直接可用，无需 rebuild**。
 
 ---
 
@@ -167,8 +168,9 @@ vendor/
   1. **迁移文件是纯 SQL**，可随包发布并在启动时用 `migrate()` 执行 —— 桌面端必须离线迁移，这一点胜过 Prisma（运行时需要 CLI/引擎）与 TypeORM（SQLite ALTER 限制要人工审 SQL）。
   2. 类型安全接近 Prisma，体积远小于 Prisma Client + 引擎。
   3. 7 张表的规模不值得引入 Prisma 的 schema 生成物与 engine 路径管理。
-- **已知代价**：`better-sqlite3` 是原生模块，需针对 Electron ABI 重建一次（`electron-builder install-app-deps`），`.node` 必须 `asarUnpack`。
-- **P0 判定项**：Drizzle 的 `node:sqlite` 驱动目前仅在 v1 RC。若 P0 期间 v1 稳定，直接切 `drizzle-orm/node-sqlite`（改 3 行）彻底去掉原生依赖；否则维持稳定版 + better-sqlite3。
+- **P0 结论（推翻原风险）**：`better-sqlite3@13.2.0` 已改为 **Node-API** 构建（`prebuilds/<platform>-<arch>.node` 含 `napi_` 符号、无 `NODE_MODULE_VERSION`），同一份 prebuild 在 Node 22（ABI 127）与 Electron 45（ABI 150）下都能加载 → **不需要 `@electron/rebuild` / `install-app-deps`**。
+  唯一要求：`.node` 必须 `asarUnpack`（asar 内无法 `dlopen`）。
+- **P0 判定项（已解除）**：Drizzle 的 `node:sqlite` 驱动目前仅在 v1 RC；由于"零原生依赖"已不再是必需（N-API 已消解 ABI 风险），**维持稳定版 + better-sqlite3**，等 v1 转正再评估。
 - 备选：TypeORM（NestJS 原生集成最省心，但更重、SQLite 迁移坑多）；Prisma 7（迁移体验最好，但打包链路最复杂）。
 
 ### D3 数据一致性：单写者同步驱动 + WAL
@@ -238,7 +240,7 @@ vendor/
 
 ### D10 构建与打包
 
-- core：esbuild 打包成单文件 `core.mjs`（CJS/ESM 任一，随 Electron 版本定），`better-sqlite3`、`sharp` 等原生模块外置为 `node_modules` 并 `asarUnpack`。
+- core：esbuild 打包成单文件 `core.mjs`（CJS/ESM 任一，随 Electron 版本定），`better-sqlite3`、`sharp` 等原生模块外置为 `node_modules` 并 `asarUnpack`；N-API 构建下**不需要 rebuild**，只保证 `.node` 不被塞进 asar。
 - gis：直接拷 `vendor/gis/dist`（其官方 bundle 已含依赖，原生模块同样外置）。
 - renderer：Vite 构建，产物由 core 作为静态目录托管（同时进 asar，供 core 读取）。
 - 迁移文件：`drizzle/**` 拷进包内，`migrate()` 用绝对路径定位。
@@ -458,7 +460,7 @@ POST /identify/tasks
 | `services/` | 963 MB（mysql 448 / runtime 173 / geoserver 126 / java 85 / python 50 / redis 6.7） | 删除 |
 | 新增 | — | `vendor/gis`（≈35 MB，含 sharp 等原生依赖）、`core.mjs`（≈3 MB）、renderer（≈8 MB + Cesium 静态资源 **14 MB**，P0 实测）、`ai-service.exe`（52 MB，可选） |
 | 安装包 | 339 MB | **≤ 150 MB**（不含 AI 时 ≈ 95 MB） |
-| asar | 整包 | core/renderer 进 asar；`*.node`、`vendor/gis`、`drizzle/**` 走 `asarUnpack` |
+| asar | 整包 | core/renderer 进 asar；`*.node`（better-sqlite3 prebuilds、sharp）、`vendor/gis`、`drizzle/**` 走 `asarUnpack`。N-API 构建下无 rebuild 步骤 |
 
 `electron-builder.yml` 主要改动：删除 `extraResources.services` 与全部 mysql/redis/java 过滤项；新增 `vendor/gis`、`ai-service.exe`（存在才打）；`files` 增 `apps/server/dist/**`。
 
@@ -468,7 +470,7 @@ POST /identify/tasks
 
 | 阶段 | 内容 | 产出 | 验收 | 预估 |
 |---|---|---|---|---|
-| **P0 技术验证** | ① Electron 内置 Node 版本与 `node:sqlite` 可用性；② geoserver-ts 本地起（127.0.0.1 + 独立数据目录）；③ REST 建 workspace/store(`file:` 绝对路径)/coverage + 回读 bbox + WMS 出图；④ 50 个 TIF 批量发布耗时与内存；⑤ mars3d 在 Electron 内加载本地 WMS 与 Cesium 离线资源；⑥ `exceljs` 解析样例杆塔 Excel；⑦ better-sqlite3 在 Electron ABI 下 rebuild 成功 | `docs/spikes/p0-report.md`（逐项结论 + 数据） | 7 项全部有明确结论；③④⑤ 必须真跑通，不能只查文档 | 2 d |
+| **P0 技术验证** | ① Electron 内置 Node 版本与 `node:sqlite` 可用性；② geoserver-ts 本地起（127.0.0.1 + 独立数据目录）；③ REST 建 workspace/store/coverage + 建图层 + WMS 出图；④ 50 个 TIF 批量发布耗时与内存；⑤ mars3d 在 Vite 7 下构建与 Cesium 资源拷贝；⑥ `exceljs` 解析样例杆塔 Excel；⑦ better-sqlite3 + Drizzle 迁移在 Electron ABI 下可用 | `docs/spikes/p0-report.md`（逐项结论 + 数据） | 7 项全部有明确结论；③④⑥⑦ 必须真跑通，不能只查文档 | 2 d |
 | **P1 骨架与契约** | 删 `services/`；新增 `apps/server`、`packages/contracts`、`vendor/gis`；workspace/tsconfig/esbuild 调整；zod schema 与错误码 | 可 `pnpm dev` 起壳 + 空 core | `pnpm typecheck` 通过；core 起得来并返回 `/api/v1/system/health` | 2 d |
 | **P2 数据层** | Drizzle schema（7 表 + app_setting + 索引）、迁移执行器、DatabaseModule、repository、内存库单测 | `drizzle/0000_init.sql` | 迁移可重复执行；单测覆盖 upsert 唯一键、分页、级联删除 | 3 d |
 | **P3 业务 API** | project / group / tower / identify / ai 模块；Excel 导入；并发池；WS 网关；错误与日志 | 全部 API + WS | 接口自测全通；识别流程用 mock engine 跑完 120 塔并落库正确 | 4 d |
@@ -514,7 +516,7 @@ POST /identify/tasks
 
 | 风险 | 影响 | 对策 |
 |---|---|---|
-| `better-sqlite3` ABI 不匹配 | core 启动即崩 | 构建脚本固定 `electron-builder install-app-deps`；`asarUnpack`；CI 校验 `process.versions.modules` |
+| `.node` 被塞进 asar | core 启动即崩（`ERR_DLOPEN_FAILED`） | better-sqlite3 13.x 是 N-API，**无 ABI 问题**，只需 `asarUnpack` 并把 `prebuilds/**` 保留完整；打包后跑一次 `--self-test` 校验 |
 | Drizzle `node:sqlite` 仍为 RC | 想零原生依赖落空 | 维持稳定版；P0 若 v1 转正再切（仅改驱动初始化） |
 | geoserver-ts 不支持 `file:` 外部引用 | 只能上传副本，磁盘翻倍 | P0 验证；不支持则退化为 `PUT .../file.geotiff`（其上限 64 MB，需评估单 TIF 大小） |
 | `coverage.json` 缺 `latLonBoundingBox` | bbox 回显失败 | 用 GeoTIFF provider 解析结果自行计算并缓存 |

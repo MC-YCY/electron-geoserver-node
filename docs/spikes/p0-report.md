@@ -3,7 +3,7 @@
 > 日期：2026-12-14
 > 环境：Windows / Node v22.23.4 / pnpm 12.16.1 / geoserver-ts 0.48.0（源码，`tsx` 启动）
 > 对应计划：`docs/node-rewrite-plan.md` §12 P0（7 项）
-> 结论：**4 项通过、1 项部分通过、2 项阻塞（需先装 Electron）**；测出 4 个必须写进实现的偏差。
+> 结论：**6 项通过、1 项部分通过**；测出 4 个必须写进实现的偏差，并推翻了 1 条原有风险（better-sqlite3 无需 rebuild）。
 
 ---
 
@@ -11,13 +11,13 @@
 
 | # | 验证项 | 结论 | 关键数据 |
 |---|---|---|---|
-| 1 | Electron 45 内置 Node 与 ABI | **通过** | Node 24.23.0 / Chrome 156 / `modules=150` |
+| 1 | Electron 45 内置 Node 与 ABI | **通过** | Node 24.23.0 / Chrome 156 / `modules=150` / `abi_version=150` |
 | 2 | geoserver-ts 独立启动（127.0.0.1 + 独立数据目录） | **通过** | `/health` 200；`/geoserver/rest/about/version.json` 200 |
 | 3 | REST 发布外部 TIF → 出图 | **通过（有 3 处偏差）** | GetMap 200 PNG，100% 非透明，106 ms |
 | 4 | 50 个 TIF 批量发布与出图耗时 | **通过（源图过小）** | 50 个 7.4 s / 冷 99 ms / 热 79 ms / RSS 133.8 MB |
 | 5 | mars3d + Vite 7 构建与 Cesium 资源 | **部分通过** | 构建成功；Electron 内 WebGL 未验 |
 | 6 | exceljs 解析杆塔 Excel | **通过** | 13/13 列命中，文本/数字经纬度均可解析 |
-| 7 | better-sqlite3 在 Electron ABI 下 rebuild | **阻塞** | 本机未安装 Electron（`node_modules/electron` 不存在） |
+| 7 | better-sqlite3 + Drizzle 在 Electron ABI 下 | **通过（无需 rebuild）** | ABI 150 直接加载；迁移 8 ms、upsert 200 次 21 ms |
 
 ---
 
@@ -175,12 +175,35 @@ dist/assets/mars3d-cesium/          14 MB      （Assets / Workers / Widgets / T
 
 ---
 
-## P0-7 better-sqlite3（阻塞）
+## P0-7 better-sqlite3 + Drizzle（**结论：无需 rebuild**）
 
-本机 `node_modules/electron` 不存在，无法在 ABI 150 下验证 rebuild 与加载。**需要先 `pnpm install`**。
+依赖装好后在 `ELECTRON_RUN_AS_NODE=1 electron.exe` 下实测（cwd 指向临时工程）：
 
-风险不变：`better-sqlite3` 的原生产物必须与 Electron 45（ABI 150）匹配，`.node` 必须 `asarUnpack`。
-若安装后 rebuild 失败，D2 的退路是 `drizzle-orm` v1 + `node:sqlite`（Node 24 内置，已验证可用）。
+| 断言 | 结果 |
+|---|---|
+| Electron 45.6.1 运行时 | Node 24.23.0 / **modules 150** / `node:sqlite` **available** |
+| `better-sqlite3@13.2.0` 是否 N-API 构建 | **是**（`prebuilds/win32-x64.node` 含 `napi_` 符号、无 `NODE_MODULE_VERSION` 字符串） |
+| 同一 prebuild 在 Node 22（ABI 127）与 Electron（ABI 150）下加载 | **都成功** |
+| 实际读写（建表/插入/查询） | PASS，SQLite **3.54.1** |
+
+**结论：`@electron/rebuild` / `electron-builder install-app-deps` 不再是必需步骤。**
+13.x 起改为 Node-API（ABI 稳定），随包的 `prebuilds/<platform>-<arch>.node` 直接跨 Node/Electron 版本可用。
+仍需做的只有一件：**`.node` 必须 `asarUnpack`**（asar 内的二进制无法被 `dlopen`）。
+
+### Drizzle 迁移链（同一 Electron 运行时）
+
+| 断言 | 结果 |
+|---|---|
+| `drizzle-kit generate` 生成纯 SQL 迁移（含 journal + snapshot） | PASS |
+| 启动时 `migrate(db, { migrationsFolder })` | 首次 **8 ms**，二次 **1 ms**（幂等） |
+| 3 表 8 索引建出（`__drizzle_migrations` + 业务表） | PASS |
+| `UNIQUE(project_code)` 冲突拒绝 | PASS |
+| `UNIQUE(tower_id, category)` 上的 `onConflictDoUpdate` | PASS（2 次 upsert 后仍 1 行） |
+| `UNIQUE(task_id, tower_id)` 上的结果 upsert | PASS（area 覆盖为 200.25，`edited=true`） |
+| `text({ mode: 'json' })` 的 GeoJSON 往返 | PASS（读回为对象数组） |
+| 事务（`sqlite.transaction`） | PASS |
+| 200 次 upsert 吞吐 | **21 ms**（≈0.1 ms/次） |
+| `datetime('now','localtime')` | `2026-12-14 14:57:56`（本地时间，与库内 `yyyy-MM-dd HH:mm:ss` 一致） |
 
 ---
 
@@ -190,6 +213,7 @@ dist/assets/mars3d-cesium/          14 MB      （Assets / Workers / Widgets / T
 |---|---|---|
 | §7.1 发布流程 | `url = file:/…` 引用 + coverages 自动建图层 + 回读 bbox | 改为：纯绝对路径 + 显式 `POST /rest/layers` + core 自算 bbox 写入 |
 | D5 启动配置 | 三个 env 覆盖 host/port/publicUrl | `publicUrl` 只能走 `config.json`；默认口令 `admin/geoserver` 需首启改掉 |
+| D2 数据库驱动 | `better-sqlite3` 必须按 Electron ABI 重建，打包链路有坑 | **推翻**：13.x 为 N-API，ABI 150 直接可用，只保留 `asarUnpack` |
 | P6 前端 | 直接 `mars3d/dist/mars3d.css` + 插件默认配置 | 改 `mars3d/mars3d.css` + 显式 `commonjsOptions.include` + 选定 `useExternal` 模式 |
 | P4 验收 | 未量化 | 增加：真实 100 MB 级 TIF 的首次出图耗时、识别窗口取图耗时、内存峰值 |
 | 体积预算 | Cesium 资源 ≈20 MB | 实测 **14 MB**（静态资源）+ bundle 2.84 MB（可降至 ~0.6 MB，见 useExternal） |
@@ -198,6 +222,6 @@ dist/assets/mars3d-cesium/          14 MB      （Assets / Workers / Widgets / T
 
 ## 待办
 
-1. `pnpm install`（含 Electron 二进制）后补测：P0-7 better-sqlite3 rebuild、P0-5 Electron 内 WebGL。
+1. 剩下未验的只有一项：**Electron 渲染进程内的 WebGL 实际出图**（低配机降帧、驱动黑名单），放到 P6 首个地图页一起验。
 2. 拿到真实杆塔 Excel 与 100 MB 级 TIF 后复核 P0-4 / P0-6 的边界。
 3. 确认 mars3d 授权形态（免费版带 Logo / 商业授权）。
