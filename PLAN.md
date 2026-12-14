@@ -49,12 +49,16 @@ sa-box/
 │  │  ├─ tsconfig.json
 │  │  └─ src/
 │  │     ├─ App.vue          标题栏 + 路由出口
-│  │     ├─ main.ts
-│  │     ├─ router/index.ts  单路由 `/`
-│  │     ├─ views/home/index.vue   三个状态卡：壳 / 服务端 / GIS
-│  │     ├─ api/health.ts    fetch 探活（直连 HTTP，不走 IPC）
-│  │     ├─ components/      TitleBar / StatusDot / WindowIcon（原有组件）
-│  │     ├─ stores/theme.ts  主题切换（原有）
+│  │     ├─ main.ts          注册路由守卫（业务页准入）
+│  │     ├─ router/index.ts  路由表：`/startup`（豁免）+ `/`（默认要求就绪）
+│  │     ├─ router/guards.ts 守卫：真实探活不过 → 跳启动页并记住原目标
+│  │     ├─ views/startup/   启动页：进度 + 重试 + 就绪后自动回到原目标
+│  │     ├─ views/home/      工作台：三张探活卡（壳 / 服务端 / GIS）
+│  │     ├─ api/runtime.ts   ensureServerReady / retryBoot（真实请求判定）
+│  │     ├─ api/health.ts    两个端口的探针（页面展示用）
+│  │     ├─ api/desktop.ts   唯一访问 IPC 的入口
+│  │     ├─ components/      TitleBar / StatusDot（原有组件）
+│  │     ├─ stores/{theme,runtime}.ts  主题 / 启动状态
 │  │     └─ styles/          tokens / theme / global / antd 覆写（**原样保留**）
 │  └─ server/                NestJS
 │     ├─ package.json        {"type":"commonjs"}
@@ -93,9 +97,23 @@ Electron 主进程
 要点：
 
 1. **壳只做三件事**：开窗、拉两个子进程、退出时按 PID 收子进程。不做状态机。
-2. **探活交给前端**：`api/health.ts` 直接 `fetch`，谁没起来就显示谁的卡片是红的 —— 少一层 IPC 契约。
-3. **端口固定** 19000 / 18082，模板文档里写死；被占用时前端卡片显示失败原因（不做自动改端口，模板不需要）。
+2. **服务端就绪后才放行业务页**（本节下方 §3.1 详述）：业务页因此不会在服务未起时发请求。
+3. **端口固定** 19000 / 18082，模板文档里写死；被占用时启动页会如实报失败原因。
 4. `services/gis` 默认 `127.0.0.1` 监听：其默认 `http.host` 是 `0.0.0.0`，壳启动时用 env 覆盖。
+
+### 3.1 启动门（避免"进页面就报错"）
+
+三层，任一层单独失效都不会把用户放进坏页面：
+
+| 层 | 做法 | 失败表现 |
+|---|---|---|
+| 壳 | fork 后轮询 `GET /api/v1/hello`（400ms/次，上限 30s），状态经 IPC 推给渲染层 | 启动页显示"30s 内未就绪"+ 重试按钮 |
+| 路由守卫 | 每个业务路由进入前 `ensureServerReady()`（**真实请求**，不是端口探测） | 重定向到 `/startup?to=<原目标>` |
+| 启动页 | 自己轮询，就绪后 `router.replace(原目标)`；提供重试 | 停在启动页，可重试 |
+
+- 判定用真实业务接口而非端口：**端口通但 Nest 路由没挂好**时同样会被挡住（这正是常被忽略的窗口期）。
+- 默认对全部路由生效（`meta.requiresServer !== false`），新加页面无需记得写守卫。
+- GIS 就绪**不阻塞**进入：它只影响"能不能用地图"，状态单独展示。
 
 ---
 
@@ -152,7 +170,7 @@ GET /api/v1/hello
 | **T1 骨架** | 删除上表目录与业务代码；建 `apps/{desktop,renderer,server}` 最小实现 + `services/gis` | `pnpm typecheck` 通过；目录与 §2 一致 |
 | **T2 服务端** | NestJS 单模块：`/api/v1/hello` + 统一错误体 | `node apps/server/dist/main.js` 后 `curl` 返回 200 与预期 JSON |
 | **T3 壳** | 主进程 fork server、spawn gis、按 PID 收尾；preload 三方法；窗口无边框 + 标题栏 | `electron .` 能开窗、子进程随退出清理（用任务管理器/`tasklist` 确认无残留） |
-| **T4 前端** | 单页三卡：壳信息 / server hello / gis health；样式沿用 tokens 与 AntD 覆写 | 起停 server 或 gis，卡片状态随之变化；125% 缩放下不糊 |
+| **T4 前端** | 启动页（进度/重试/自动进入）+ 路由守卫 + 工作台三卡；样式沿用 tokens 与 AntD 覆写 | 先停服务再启动应用：停在启动页而非业务页；服务起来后自动进入；业务页内无请求失败；125% 缩放下不糊 |
 | **T5 收尾** | README 上手说明（如何新增一个业务模块 / 新增一个第三方服务）、electron-builder 骨架 | 新人照 README 能跑起来 |
 
 ---
@@ -163,7 +181,7 @@ GET /api/v1/hello
 
 1. 契约：`apps/server/src/modules/orders/orders.controller.ts` 内用 zod 校验入参。
 2. 数据：需要库时再引入 `better-sqlite3`（Node-API 构建，跨 Electron ABI 免 rebuild）+ `drizzle-orm`，迁移放 `apps/server/drizzle`，启动时 `migrate()`。
-3. 前端：`views/orders/` + `router` 加一条；样式直接复用 `styles/tokens.scss` 的变量。
+3. 前端：`views/orders/` + `router` 加一条 —— **不用写守卫**，默认要求服务端就绪；样式复用 `styles/tokens.scss`。
 
 **加一个第三方服务（以某引擎为例）**
 
@@ -179,6 +197,7 @@ GET /api/v1/hello
 |---|---|---|
 | 打包 | `electron-builder.yml` 有骨架，但 server 的 `node_modules` 收集与 `asarUnpack` 未验证 | 接入第一个真实项目时 |
 | 日志 | 子进程 stdout 直接进主进程控制台，不落盘 | 需要排查现场问题时再加 |
-| 端口冲突 | 固定端口，冲突即失败并显示原因 | 需要时再做自动改端口 |
+| 孤儿进程 | 服务端有 stdin 看门狗（壳被强杀会自退，实测 19000 立即可复用）；**GIS 是第三方产物**，加不了同样的钩子，只杀主进程时可能残留 18082 | 需要时用 Job Object 或给 gis 产物套一层壳 |
+| 端口冲突 | 固定端口，冲突即启动页报失败 | 需要时再做自动改端口 |
 | GIS 产物 | `services/gis/server.mjs` 由外部仓库 `pnpm bundle` 产出，本仓库不构建它 | 保持"消费产物"策略 |
-| 托盘/单实例 | 未实现 | 按需加 |
+| 托盘/单实例 | 单实例锁已加（重复启动会打印明确提示）；托盘未实现 | 按需加 |

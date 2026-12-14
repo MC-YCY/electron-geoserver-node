@@ -6,6 +6,7 @@ import './styles/global.scss'
 import './styles/antd/index.scss'
 import App from './App.vue'
 import router from './router'
+import { registerGuards } from './router/guards'
 import { useThemeStore } from './stores/theme'
 
 const app = createApp(App)
@@ -13,5 +14,9 @@ const pinia = createPinia()
 app.use(pinia)
 // 挂载前先应用主题，避免亮/暗首屏闪烁
 useThemeStore(pinia)
+
+// 业务页准入：服务端未就绪 → /startup（守卫在首个导航前注册）
+registerGuards(router, pinia)
+
 app.use(router)
 app.mount('#app')

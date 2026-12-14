@@ -4,6 +4,15 @@
  * Preload 暴露的能力（与 apps/desktop/src/preload/index.ts 保持一致）。
  * 模板刻意不引入共享类型包：两处形状一致、复制成本低，比多一层内部包更好维护。
  */
+export type BootStep = 'starting' | 'ready' | 'failed' | 'missing'
+
+export interface BootState {
+  server: BootStep
+  gis: BootStep
+  message: string
+  elapsedMs: number
+}
+
 export interface DesktopApi {
   app: {
     info(): Promise<{
@@ -23,6 +32,11 @@ export interface DesktopApi {
     close(): Promise<void>
     getState(): Promise<{ maximized: boolean }>
     onStateChange(listener: (state: { maximized: boolean }) => void): () => void
+  }
+  boot: {
+    getState(): Promise<BootState>
+    retry(): Promise<BootState>
+    onStateChange(listener: (state: BootState) => void): () => void
   }
 }
 

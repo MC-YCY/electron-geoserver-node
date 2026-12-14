@@ -35,6 +35,15 @@ async function bootstrap(): Promise<void> {
   }
   process.once('SIGTERM', () => void shutdown('SIGTERM'))
   process.once('SIGINT', () => void shutdown('SIGINT'))
+
+  /**
+   * 兜住"壳被强杀"：桌面壳以管道形式接我们的 stdin，壳消失时管道 EOF。
+   * 不这样处理的话，Electron 崩溃/taskkill 后会留下占着 19000 的孤儿进程，
+   * 下次启动直接起不来（现场表现是"莫名其妙的端口占用"）。
+   */
+  process.stdin.on('end', () => void shutdown('父进程退出(stdin EOF)'))
+  process.stdin.on('close', () => void shutdown('父进程退出(stdin close)'))
+  process.stdin.resume()
 }
 
 void bootstrap().catch((error: unknown) => {

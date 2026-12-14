@@ -20,6 +20,16 @@ const api = {
       return () => ipcRenderer.removeListener('window:state-changed', handler)
     },
   },
+  /** 服务端就绪状态：业务页路由守卫据此决定放行还是停在启动页 */
+  boot: {
+    getState: () => ipcRenderer.invoke('boot:state'),
+    retry: () => ipcRenderer.invoke('boot:retry'),
+    onStateChange: (listener: (state: unknown) => void) => {
+      const handler = (_event: IpcRendererEvent, state: unknown) => listener(state)
+      ipcRenderer.on('boot:state-changed', handler)
+      return () => ipcRenderer.removeListener('boot:state-changed', handler)
+    },
+  },
 }
 
 export type DesktopApi = typeof api
