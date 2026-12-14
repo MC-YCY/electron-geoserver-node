@@ -31,6 +31,8 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const body: ApiError = {
       code: codeOf(exception, status),
       message: messageOf(exception, status),
+      // 字段级校验错误必须带给前端，否则只能看到"参数校验失败"这种无信息量的提示
+      ...(exception instanceof ApiException && exception.details ? { details: exception.details } : {}),
     }
     if (status >= 500) {
       console.error('[core] 未处理异常', exception)

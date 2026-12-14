@@ -21,6 +21,14 @@
 
 **保留**：Electron 壳骨架、`packages/{shared,port-manager,config-manager,health-check,log-manager,service-manager}` 六个包的机制与测试、前端设计 Token 与布局、`--self-test` / `--capture-ui` 自检能力。
 **抛弃**：`services/` 全部产物、RuoYi 的 `sys_*` 19 张表与用户权限体系、MySQL / Redis / JDK / Maven 相关全部代码路径。
+**范围调整（2026-12-14，用户决定）**：**智能识别（识别任务 / 并发池 / WS 进度 / Python 推理）本期不做**。
+
+| 处置项 | 说明 |
+|---|---|
+| `biz_identify_task` / `biz_identify_result` / `biz_tower_identify_state` | 表结构保留占位（不建 API、不写数据），要删时一条迁移即可去掉 |
+| `vendor/ai/ai-service.exe` | 保留产物但**不接编排、不随包分发**（`ai` 服务默认 `not-installed`） |
+| 前端「识别」页面 | 不做；影像只用于发布与预览 |
+| 计划中 D6（IdentifyEngine）与 P3-③ | 标记为延期，不阻塞其余阶段 |
 
 > **P0 状态（2026-12-14）**：7 项中 6 项通过、1 项部分通过（Electron 内 WebGL 待 P6 首图页一并验）。
 > 结论与偏差见 `docs/spikes/p0-report.md`，本文 §7.1 / D2 / D5 / §10.3 / §11 / §14 已按实测修正。
@@ -475,7 +483,7 @@ POST /identify/tasks
 | **P0 技术验证** | ① Electron 内置 Node 版本与 `node:sqlite` 可用性；② geoserver-ts 本地起（127.0.0.1 + 独立数据目录）；③ REST 建 workspace/store/coverage + 建图层 + WMS 出图；④ 50 个 TIF 批量发布耗时与内存；⑤ mars3d 在 Vite 7 下构建与 Cesium 资源拷贝；⑥ `exceljs` 解析样例杆塔 Excel；⑦ better-sqlite3 + Drizzle 迁移在 Electron ABI 下可用 | `docs/spikes/p0-report.md`（逐项结论 + 数据） | 7 项全部有明确结论；③④⑥⑦ 必须真跑通，不能只查文档 | 2 d |
 | **P1 骨架与契约** | 删 `services/`；新增 `apps/server`、`packages/contracts`、`vendor/gis`；workspace/tsconfig/esbuild 调整；zod schema 与错误码 | 可 `pnpm dev` 起壳 + 空 core | `pnpm typecheck` 通过；core 起得来并返回 `/api/v1/system/health` | 2 d |
 | **P2 数据层** | Drizzle schema（7 表 + app_setting + 索引）、迁移执行器、DatabaseModule、repository、内存库单测 | `drizzle/0000_init.sql` | 迁移可重复执行；单测覆盖 upsert 唯一键、分页、级联删除 | 3 d |
-| **P3 业务 API** | project / group / tower / identify / ai 模块；Excel 导入；并发池；WS 网关；错误与日志 | 全部 API + WS | 接口自测全通；识别流程用 mock engine 跑完 120 塔并落库正确 | 4 d |
+| **P3 业务 API** | ① 工程 + 杆塔（CRUD、Excel 导入、分页筛选）② 分组 + 影像记录（CRUD、TIF 追加/排序）③ **识别链路（延期，明确不做）** ④ 错误体与请求日志 | 工程/杆塔/分组 API | 接口自测全通；Excel 导入字段与坐标正确；重复编码 409；删除级联干净 | 3 d（原 4 d，扣掉识别） |
 | **P4 GIS 集成** | 进程托管与健康；GeoServer REST 客户端；分组影像发布/删除/排序；失败回滚 | `modules/gis` | 真实 TIF 发布 → WMS 出图 → 删除 workspace 全通；发布失败不污染数据。**必须用 100 MB 级真实影像复核**：单图首渲染耗时、识别窗口（512²/300 m）取图耗时、内存峰值（P0 基线：148 ms/个发布、冷 99 ms/热 79 ms、RSS 134 MB，均为 0.06 MB 小图） | 3 d |
 | **P5 壳精简** | ServiceManager 三服务、config 迁移 v3、paths/secrets/ipc、启动页与服务控制台 | 壳可托管全部服务 | `--self-test` 三服务状态真实；端口冲突如实报错；配置迁移回写 | 3 d |
 | **P6 前端重写** | http 层、四个业务页、MarsMap、识别进度联动、控制台减配 | 可交付 UI | 全流程走查：导入工程 → 分组发布 → 识别 → 编辑结果 → 地图回显 | 5 d |
