@@ -1,0 +1,143 @@
+/**
+ * 春芽 Spring 主题令牌（移植自 theme-spring.less）。
+ * 亮色为主，暗色跟随系统。组件里只允许引用这些变量，不写死颜色。
+ */
+:root {
+  /* 品牌：嫩芽绿主色，樱花粉/暖黄只作氛围点缀 */
+  --brand-primary: #448a63;
+  --brand-strong: #397453;
+  --brand-hover: #397453;
+  --brand-soft: rgba(68, 138, 99, 0.1);
+  --brand-softer: rgba(68, 138, 99, 0.06);
+  --brand-border: rgba(68, 138, 99, 0.24);
+  --brand-grad-from: #397453;
+  --brand-grad-to: #669f7f;
+  --link: #3d7c59;
+
+  --color-ink: #1e3028;
+  --text-primary: #1e3028;
+  --text-secondary: rgba(30, 48, 40, 0.74);
+  --text-muted: rgba(30, 48, 40, 0.5);
+  --text-faint: rgba(30, 48, 40, 0.34);
+  --text-placeholder: rgba(30, 48, 40, 0.36);
+
+  --app-bg: #f8fcf9;
+  --app-spot-1: rgba(165, 211, 178, 0.9);
+  --app-spot-2: rgba(245, 175, 196, 0.5);
+  --app-spot-3: rgba(240, 245, 200, 0.9);
+
+  --hero-from: rgba(184, 211, 196, 1);
+  --hero-to: rgba(190, 185, 250, 1);
+  --nav-from: rgba(220, 239, 228, 1);
+  --nav-mid: rgba(220, 239, 228, 0.78);
+  --nav-to: rgba(248, 252, 249, 0);
+
+  --surface-primary: rgba(253, 254, 254, 0.95);
+  --surface-glass: rgba(252, 253, 252, 0.62);
+  --surface-secondary: rgba(30, 48, 40, 0.04);
+  --surface-sunken: #eef4f0;
+  --surface-elevated: #fefefe;
+
+  --border-default: rgba(30, 48, 40, 0.09);
+  --border-soft: rgba(30, 48, 40, 0.06);
+  --border-strong: rgba(30, 48, 40, 0.24);
+  --border-strongest: rgba(30, 48, 40, 0.32);
+
+  --status-success: #448a63;
+  --status-warning: #c98a2e;
+  --status-danger: #c2554f;
+  --status-info: #5f9b84;
+  --status-muted: rgba(30, 48, 40, 0.4);
+
+  /* 图表色板：绿 → 粉 → 暖黄 → 紫 → 青 */
+  --series-1: #448a63;
+  --series-2: #c78fa0;
+  --series-3: #c9a83f;
+  --series-4: #8b83d6;
+  --series-5: #6fa8a0;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --titlebar-height: 44px;
+  --sidebar-width: 236px;
+
+  --font-sans: 'Segoe UI', 'Microsoft YaHei', system-ui, -apple-system, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-mono: 'Cascadia Mono', 'JetBrains Mono', Consolas, 'Courier New', monospace;
+
+  --shadow-raised: 0 2px 8px rgba(27, 43, 36, 0.05), 0 14px 34px rgba(27, 43, 36, 0.07);
+  --shadow-float: 0 10px 30px rgba(27, 43, 36, 0.12);
+  --shadow-soft: 0 1px 3px rgba(27, 43, 36, 0.04), 0 8px 20px rgba(27, 43, 36, 0.05);
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --brand-primary: #7fc9a6;
+  --brand-strong: #93d2b4;
+  --brand-hover: #93d2b4;
+  --brand-soft: rgba(127, 201, 166, 0.16);
+  --brand-softer: rgba(127, 201, 166, 0.1);
+  --brand-border: rgba(127, 201, 166, 0.3);
+  --brand-grad-from: #53836c;
+  --brand-grad-to: #70b192;
+  --link: #8ecfb1;
+
+  --color-ink: #e8f1ea;
+  --text-primary: rgba(232, 241, 234, 0.96);
+  --text-secondary: rgba(232, 241, 234, 0.72);
+  --text-muted: rgba(232, 241, 234, 0.48);
+  --text-faint: rgba(232, 241, 234, 0.32);
+  --text-placeholder: rgba(232, 241, 234, 0.34);
+
+  --app-bg: #0a1210;
+  --app-spot-1: rgba(40, 60, 48, 1);
+  --app-spot-2: rgba(58, 36, 44, 0.6);
+  --app-spot-3: rgba(52, 52, 32, 1);
+
+  --hero-from: rgba(145, 209, 178, 1);
+  --hero-to: rgba(144, 135, 247, 1);
+  --nav-from: rgba(19, 27, 25, 1);
+  --nav-mid: rgba(19, 27, 25, 0.8);
+  --nav-to: rgba(10, 18, 16, 0);
+
+  --surface-primary: rgba(25, 33, 31, 0.94);
+  --surface-glass: rgba(32, 40, 37, 0.5);
+  --surface-secondary: rgba(255, 255, 255, 0.07);
+  --surface-sunken: #171f1d;
+  --surface-elevated: #1c2421;
+
+  --border-default: rgba(255, 255, 255, 0.09);
+  --border-soft: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --border-strongest: rgba(255, 255, 255, 0.28);
+
+  --status-success: #7fc9a6;
+  --status-warning: #e0b062;
+  --status-danger: #e08a84;
+  --status-info: #8ecfb1;
+  --status-muted: rgba(232, 241, 234, 0.4);
+
+  --series-1: #7fc9a6;
+  --series-2: #e0a7b8;
+  --series-3: #dcc270;
+  --series-4: #a8a2ee;
+  --series-5: #8ecfc8;
+
+  --shadow-raised: 0 2px 10px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(0, 0, 0, 0.36);
+  --shadow-float: 0 12px 34px rgba(0, 0, 0, 0.5);
+  --shadow-soft: 0 1px 4px rgba(0, 0, 0, 0.28), 0 10px 24px rgba(0, 0, 0, 0.3);
+
+  color-scheme: dark;
+}

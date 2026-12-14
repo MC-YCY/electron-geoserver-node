@@ -1,0 +1,12 @@
+/* Ant Design Vue 组件样式微调入口：按组件拆分，便于维护与按需增删 */
+@use './ant-btn';
+@use './ant-card';
+@use './ant-table';
+@use './ant-tabs';
+@use './ant-alert';
+@use './ant-empty';
+@use './ant-descriptions';
+@use './ant-breadcrumb';
+@use './ant-menu';
+@use './ant-segmented';
+@use './ant-tag';

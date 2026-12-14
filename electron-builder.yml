@@ -1,0 +1,65 @@
+appId: com.gisdesktop.app
+productName: SA Box
+copyright: SA Box
+directories:
+  output: release
+  buildResources: build
+
+# 直接使用本机已安装的 Electron 发行版，离线打包时不再下载 electron-v*.zip
+electronDist: node_modules/electron/dist
+# 只保留中英文 Chromium locale，减少约 45MB
+electronLanguages:
+  - zh-CN
+  - en-US
+
+asar: true
+files:
+  - package.json
+  - apps/desktop/dist/**/*
+  - apps/renderer/dist/**/*
+# 服务产物随包分发（services/ 已纳入工程，不再引用外部目录）
+# 大体积资源不进 asar，运行时通过 process.resourcesPath/services 定位（见方案 §12.3）
+extraResources:
+  - from: services
+    to: services
+    filter:
+      - '**/*'
+      - '!**/*.pdb'
+      - '!**/logs/**'
+      # Python AI 服务尚未纳入编排，先不随包分发（源目录仍保留在仓库）
+      - '!python/**'
+      - '!python'
+      # Maven 仅构建机使用
+      - '!runtime/apache-maven/**'
+      # JDK 的编译/工具库不参与运行（保留 bin + jre）
+      - '!runtime/jdk8/lib/**'
+      - '!runtime/jdk8/include/**'
+      # RuoYi 源码/模块/target 与 gis-service.jar 重复，只保留 fat jar
+      - '!java/ruoyi-*/**'
+      - '!java/gis-ai/**'
+      - '!java/pom.xml'
+      - '!java/README.md'
+      - '!java/LICENSE'
+      # 建库脚本已打进 JAR（BOOT-INF/classes/db/sqlite），MySQL 源码 SQL 仅供转换参考
+      - '!java/sql/**'
+      # GeoServer 使用 userdata 下的独立 data_dir，随包模板不参与运行
+      - '!geoserver/data_dir/**'
+      # SQLite 版不再随包分发 MySQL / Redis 服务端（约 455MB）
+      - '!mysql/**'
+      - '!mysql'
+      - '!redis/**'
+      - '!redis'
+  # 窗口 / 托盘图标复用同一张 PNG（exe 与安装包使用 build/icon.ico）
+  - from: build/icon.png
+    to: icon.png
+compression: maximum
+win:
+  target:
+    - dir
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  deleteAppDataOnUninstall: false

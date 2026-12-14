@@ -1,0 +1,16 @@
+{
+  // NOTE: no "baseUrl" — TS 6 deprecates it and TS 7 removes it.
+  // Path aliases below are resolved relative to this config file.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "jsx": "preserve",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@gis/shared": ["../../packages/shared/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.vue"]
+}
