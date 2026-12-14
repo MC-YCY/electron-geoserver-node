@@ -17,38 +17,34 @@ files:
   - package.json
   - apps/desktop/dist/**/*
   - apps/renderer/dist/**/*
-# 服务产物随包分发（services/ 已纳入工程，不再引用外部目录）
-# 大体积资源不进 asar，运行时通过 process.resourcesPath/services 定位（见方案 §12.3）
+  # core 进程（NestJS）产物，由主进程 fork
+  - apps/server/dist/**/*
+  # Drizzle 迁移 SQL 随包，启动时执行
+  - apps/server/drizzle/**/*
+
+# 原生模块不能留在 asar 内（无法 dlopen）；
+# better-sqlite3 13.x 是 Node-API 构建，跨 Node/Electron 版本通用，无需 rebuild
+asarUnpack:
+  - '**/*.node'
+  - node_modules/better-sqlite3/prebuilds/**/*
+
+# 大体积资源不进 asar，运行时通过 process.resourcesPath/{gis,ai} 定位
 extraResources:
-  - from: services
-    to: services
+  # GIS 引擎（geoserver-ts 官方 bundle），独立 Node 进程运行
+  - from: vendor/gis
+    to: gis
     filter:
       - '**/*'
       - '!**/*.pdb'
-      - '!**/logs/**'
-      # Python AI 服务尚未纳入编排，先不随包分发（源目录仍保留在仓库）
-      - '!python/**'
-      - '!python'
-      # Maven 仅构建机使用
-      - '!runtime/apache-maven/**'
-      # JDK 的编译/工具库不参与运行（保留 bin + jre）
-      - '!runtime/jdk8/lib/**'
-      - '!runtime/jdk8/include/**'
-      # RuoYi 源码/模块/target 与 gis-service.jar 重复，只保留 fat jar
-      - '!java/ruoyi-*/**'
-      - '!java/gis-ai/**'
-      - '!java/pom.xml'
-      - '!java/README.md'
-      - '!java/LICENSE'
-      # 建库脚本已打进 JAR（BOOT-INF/classes/db/sqlite），MySQL 源码 SQL 仅供转换参考
-      - '!java/sql/**'
-      # GeoServer 使用 userdata 下的独立 data_dir，随包模板不参与运行
-      - '!geoserver/data_dir/**'
-      # SQLite 版不再随包分发 MySQL / Redis 服务端（约 455MB）
-      - '!mysql/**'
-      - '!mysql'
-      - '!redis/**'
-      - '!redis'
+      - '!logs/**'
+  # AI sidecar（PyInstaller 单文件）。模型未就绪时该目录可缺省
+  - from: vendor/ai
+    to: ai
+    filter:
+      - '**/*'
+      - '!**/*.py'
+      - '!build*'
+      - '!requirements.txt'
   # 窗口 / 托盘图标复用同一张 PNG（exe 与安装包使用 build/icon.ico）
   - from: build/icon.png
     to: icon.png

@@ -1,5 +1,10 @@
 # SA Box
 
+> **⚠️ 改造中（`node-rewrite`）**：正在去掉 Java 栈（GeoServer JAR / JDK / Maven / MySQL / Redis），
+> 改为 Node + TypeScript 全栈。方案与阶段见 [`docs/node-rewrite-plan.md`](./docs/node-rewrite-plan.md)，
+> P0 验证结论见 [`docs/spikes/p0-report.md`](./docs/spikes/p0-report.md)。
+> 下文描述的「四服务 + RuoYi」是**改造前**的形态，`services/` 目录已移除，产物迁至 `vendor/`。
+
 SA Box（原 GIS 集成式桌面平台）：Electron + Vue 3 + TypeScript + Ant Design Vue 的本地 GIS 服务工作台。
 桌面壳负责窗口、生命周期、服务编排、端口、日志与配置；RuoYi（内置 SQLite 单文件数据库）与 GeoServer 以**独立进程**运行，不会被塞进主进程。
 
@@ -126,19 +131,17 @@ userdata/
 
 ## 服务产物来源
 
-服务产物已**复制进本工程** `services/`（约 963 MB），不再引用外部目录：
+> 改造中：原 `services/`（约 963 MB：MySQL / Redis / RuoYi JAR + JDK / GeoServer JAR + JDK）已移除，
+> 现由 `vendor/` 承载两个 Node 侧产物，详见 [`vendor/README.md`](./vendor/README.md)。
 
-| 服务 | 版本 | 可执行文件（相对 `services/`） | 端口 |
+| 产物 | 来源 | 运行方式 | 端口 |
 |---|---|---|---|
-| MySQL | 8.0.28 便携版 | `mysql/bin/mysqld.exe` | 55306 |
-| Redis | 5.0.14.1 便携版 | `redis/redis-server.exe` | 56379 |
-| RuoYi | 3.8.9 / Spring Boot 2.5.15 | `java/gis-service.jar` | 19000 |
-| GeoServer | 2.21.4 | `geoserver/start.jar` + `runtime/jdk8` | 18082 |
+| `vendor/gis`（GIS 引擎） | geoserver-ts 官方 `pnpm bundle` 产物 `server.mjs` | 独立 Node 进程 | 18082 |
+| `vendor/ai`（AI 识别） | PyInstaller 单文件 `ai-service.exe` | 独立进程（可选） | 18000 |
 
-- 配置里的路径一律是占位符：`{{servicesDir}}`（随包服务目录）、`{{dataDir}}`（用户数据目录），
-  开发时指向工程内 `services/`，打包后指向 `resources/services`。
-- MySQL 数据目录在 `userdata/data/mysql/data`（业务库 `gis_ai`），GeoServer 用 `userdata/data/geoserver/data_dir` 独立副本。
-- 内置凭据经 `--set-secret` 写入 `safeStorage` 加密存储，不明文落盘。
+- 同步 GIS 产物：`node scripts/sync-gis.mjs [--from <geoserver-node 仓库>]`
+- 安装 GIS 原生依赖：`npm install --prefix vendor/gis --omit=dev`（只装 `sharp`）
+- 配置里的路径一律是占位符：`{{vendorDir}}`（随包产物目录）、`{{dataDir}}`（用户数据目录）。
 
 ## 当前接入状态（本机实测）
 
