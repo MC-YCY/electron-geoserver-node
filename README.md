@@ -46,7 +46,10 @@ apps/
     src/main/index.ts      窗口 + 拉子进程 + 退出收尾
     src/preload/index.ts   白名单桥：appInfo / openExternal / 窗口控制
   renderer/                Vue 3 + Ant Design Vue（Vite）
-    src/views/home/        模板首页：三个探活卡片
+    src/views/business/    三个示意页：任务列表 / 数据看板 / 表单示例
+    src/views/service/     服务概览（壳 + 服务端 + GIS 探活）
+    src/views/startup/     启动页（服务端就绪后自动进入）
+    src/layouts/           BusinessLayout / ServiceLayout（侧栏 + 内容）
     src/api/health.ts      探活（服务端直连；GIS 走 core 代理，避免跨源）
     src/styles/            设计 token / 主题 / AntD 覆写（**原样保留**）
   server/                  NestJS + Fastify

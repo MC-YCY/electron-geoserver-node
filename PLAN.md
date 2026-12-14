@@ -50,10 +50,13 @@ sa-box/
 │  │  └─ src/
 │  │     ├─ App.vue          标题栏 + 路由出口
 │  │     ├─ main.ts          注册路由守卫（业务页准入）
-│  │     ├─ router/index.ts  路由表：`/startup`（豁免）+ `/`（默认要求就绪）
+│  │     ├─ router/index.ts  路由：/startup + /business/* + /service/*
 │  │     ├─ router/guards.ts 守卫：真实探活不过 → 跳启动页并记住原目标
-│  │     ├─ views/startup/   启动页：进度 + 重试 + 就绪后自动回到原目标
-│  │     ├─ views/home/      工作台：三张探活卡（壳 / 服务端 / GIS）
+│  │     ├─ views/startup/   启动页：品牌块 + 双步骤进度 + 重试
+│  │     ├─ views/business/  三个示意页（表格 / 指标 / 表单）
+│  │     ├─ views/service/   服务概览：三张探活卡（壳 / 服务端 / GIS）
+│  │     ├─ layouts/         BusinessLayout / ServiceLayout
+│  │     ├─ config/navigation.ts  两套侧栏菜单
 │  │     ├─ api/runtime.ts   ensureServerReady / retryBoot（真实请求判定）
 │  │     ├─ api/health.ts    探活（服务端直连；GIS 走 core 代理）
 │  │     ├─ api/desktop.ts   唯一访问 IPC 的入口
