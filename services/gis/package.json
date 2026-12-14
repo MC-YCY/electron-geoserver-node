@@ -1,0 +1,12 @@
+{
+  "name": "sa-box-gis",
+  "private": true,
+  "version": "0.0.0",
+  "description": "GIS 引擎 sidecar：geoserver-ts 官方 bundle 产物（由 scripts/sync-gis.mjs 同步，勿手工编辑）",
+  "type": "module",
+  "main": "server.mjs",
+  "dependencies": {
+    "sa-box": "file:../..",
+    "sharp": "0.33.5"
+  }
+}

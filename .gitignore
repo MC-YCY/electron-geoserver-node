@@ -8,8 +8,6 @@ Thumbs.db
 *.tsbuildinfo
 userdata/
 .env.local
-# vendor 下的第三方产物：源码/入口提交，安装出的原生依赖不提交
-vendor/gis/node_modules/
-# drizzle-kit 本地生成/调试产物
-apps/server/drizzle/*.db
-apps/server/drizzle/*.db-*
+
+# 第三方产物：入口/清单提交，安装出的原生依赖不提交
+services/gis/node_modules/

@@ -8,8 +8,7 @@
     "types": ["vite/client"],
     "jsx": "preserve",
     "paths": {
-      "@/*": ["./src/*"],
-      "@gis/shared": ["../../packages/shared/src/index.ts"]
+      "@/*": ["./src/*"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.vue"]

@@ -1,9 +1,4 @@
-/**
- * 时间统一 `yyyy-MM-dd HH:mm:ss`（本地时区）。
- *
- * 与 SQLite 的 `datetime('now','localtime')` 输出同格式 —— 库里既有 Node 写入的值，
- * 也可能有 SQL 写入的值，格式必须一致，否则字符串排序就错了。
- */
+/** 本地时间 `yyyy-MM-dd HH:mm:ss`：与前端展示、日志格式统一 */
 export function formatLocalDateTime(date: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0')
   return (

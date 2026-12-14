@@ -1,17 +1,35 @@
 /// <reference types="vite/client" />
 
-import type { DesktopApi } from '@gis/shared'
-
-declare global {
-  interface Window {
-    desktop: DesktopApi
+/**
+ * Preload 暴露的能力（与 apps/desktop/src/preload/index.ts 保持一致）。
+ * 模板刻意不引入共享类型包：两处形状一致、复制成本低，比多一层内部包更好维护。
+ */
+export interface DesktopApi {
+  app: {
+    info(): Promise<{
+      version: string
+      electron: string
+      node: string
+      platform: string
+      isPackaged: boolean
+      userData: string
+      ports: { server: number; gis: number }
+    }>
+    openExternal(url: string): Promise<boolean>
+  }
+  window: {
+    minimize(): Promise<void>
+    toggleMaximize(): Promise<boolean>
+    close(): Promise<void>
+    getState(): Promise<{ maximized: boolean }>
+    onStateChange(listener: (state: { maximized: boolean }) => void): () => void
   }
 }
 
-declare module '*.vue' {
-  import type { DefineComponent } from 'vue'
-  const component: DefineComponent<Record<string, unknown>, Record<string, unknown>, unknown>
-  export default component
+declare global {
+  interface Window {
+    desktop?: DesktopApi
+  }
 }
 
 export {}

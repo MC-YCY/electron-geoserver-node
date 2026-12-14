@@ -1,13 +1,12 @@
-appId: com.gisdesktop.app
+appId: com.example.sabox
 productName: SA Box
 copyright: SA Box
 directories:
   output: release
   buildResources: build
 
-# 直接使用本机已安装的 Electron 发行版，离线打包时不再下载 electron-v*.zip
+# 复用本机已安装的 Electron，离线打包不再下载 zip
 electronDist: node_modules/electron/dist
-# 只保留中英文 Chromium locale，减少约 45MB
 electronLanguages:
   - zh-CN
   - en-US
@@ -17,29 +16,25 @@ files:
   - package.json
   - apps/desktop/dist/**/*
   - apps/renderer/dist/**/*
-  # core 进程（NestJS）产物，由主进程 fork
-  - apps/server/dist/**/*
-  # Drizzle 迁移 SQL 随包，启动时执行
-  - apps/server/drizzle/**/*
 
-# 原生模块不能留在 asar 内（无法 dlopen）；
-# better-sqlite3 13.x 是 Node-API 构建，跨 Node/Electron 版本通用，无需 rebuild
+# 原生模块不能留在 asar 内（无法 dlopen）
 asarUnpack:
   - '**/*.node'
-  - node_modules/better-sqlite3/prebuilds/**/*
 
-# 大体积资源不进 asar，运行时通过 process.resourcesPath/gis 定位
 extraResources:
-  # GIS 引擎（geoserver-ts 官方 bundle），独立 Node 进程运行
-  - from: vendor/gis
+  # 服务端产物（NestJS）。模板阶段依赖根 node_modules；正式项目建议用 pnpm deploy 精简后再拷
+  - from: apps/server/dist
+    to: server
+  # GIS 引擎产物（geoserver-ts 官方 bundle + sharp）
+  - from: services/gis
     to: gis
     filter:
       - '**/*'
       - '!**/*.pdb'
       - '!logs/**'
-  # 窗口 / 托盘图标复用同一张 PNG（exe 与安装包使用 build/icon.ico）
   - from: build/icon.png
     to: icon.png
+
 compression: maximum
 win:
   target:

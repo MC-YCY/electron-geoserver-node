@@ -1,8 +1,8 @@
 {
-  "name": "@sa-box/core",
+  "name": "@sa-box/server",
   "version": "0.0.0",
   "private": true,
-  "description": "SA Box core 进程（NestJS + Fastify）：业务 API 与静态托管，由桌面壳 fork",
+  "description": "SA Box 服务端（NestJS + Fastify）：模板只提供 /api/v1/hello",
   "type": "commonjs",
-  "main": "dist/apps/server/src/main.js"
+  "main": "dist/main.js"
 }

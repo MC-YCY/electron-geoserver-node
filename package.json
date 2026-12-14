@@ -2,54 +2,43 @@
   "name": "sa-box",
   "version": "0.1.0",
   "private": true,
-  "description": "SA Box — 本地 GIS 服务工作台（Electron + Vue 3 + Ant Design Vue）",
-  "main": "apps/desktop/dist/main/index.cjs",
+  "description": "SA Box — Electron + Vue 3 + NestJS 桌面应用模板（含 geoserver-ts 子进程接入）",
+  "main": "apps/desktop/dist/main/index.js",
   "type": "module",
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "node scripts/dev.mjs",
+    "dev": "concurrently -k -n renderer,shell -c cyan,magenta \"pnpm dev:renderer\" \"wait-on tcp:127.0.0.1:5173 && cross-env RENDERER_URL=http://127.0.0.1:5173 pnpm dev:shell\"",
     "dev:renderer": "vite --config apps/renderer/vite.config.ts",
-    "dev:desktop": "node scripts/dev-desktop.mjs",
-    "dev:core": "node scripts/build-core.mjs && node apps/server/dist/apps/server/src/main.js --data-dir ./userdata",
-    "build:main": "node scripts/build-main.mjs",
-    "build:core": "node scripts/build-core.mjs",
+    "dev:shell": "pnpm build:apps && electron .",
+    "build": "pnpm build:apps && pnpm build:renderer",
+    "clean:dist": "node -e \"const fs=require('node:fs');for(const d of ['apps/server/dist','apps/desktop/dist'])fs.rmSync(d,{recursive:true,force:true})\"",
+    "build:apps": "pnpm clean:dist && tsc -p apps/server/tsconfig.json && tsc -p apps/desktop/tsconfig.json",
     "build:renderer": "vite build --config apps/renderer/vite.config.ts",
-    "build": "node scripts/build-main.mjs --production && node scripts/build-core.mjs --production && vite build --config apps/renderer/vite.config.ts",
+    "typecheck": "tsc -p apps/server/tsconfig.json --noEmit && tsc -p apps/desktop/tsconfig.json --noEmit && vue-tsc -p apps/renderer/tsconfig.json --noEmit",
     "start": "electron .",
-    "typecheck": "tsc -p apps/desktop/tsconfig.json --noEmit && tsc -p apps/server/tsconfig.json --noEmit && vue-tsc -p apps/renderer/tsconfig.json --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "package:win:dir": "pnpm build && electron-builder --win dir --config.directories.output=release/win-dir",
-    "package:win:nsis": "pnpm build && electron-builder --win nsis --config.directories.output=release/win-nsis",
-    "release:clean": "node scripts/clean-release.mjs",
-    "release:clean:all": "node scripts/clean-release.mjs --all"
+    "gis:install": "npm install --prefix services/gis --omit=dev",
+    "package:win:dir": "pnpm build && electron-builder --win dir --config.directories.output=release/win-dir"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.6",
     "@nestjs/core": "^11.1.6",
     "@nestjs/platform-fastify": "^11.1.6",
-    "better-sqlite3": "^13.2.0",
-    "drizzle-orm": "^0.45.4",
-    "exceljs": "^4.4.0",
     "fastify": "^5.6.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2",
-    "zod": "^4.1.12"
+    "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@ant-design/icons-vue": "^7.0.1",
-    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^24.9.0",
     "@vitejs/plugin-vue": "^6.1.1",
     "ant-design-vue": "^4.2.6",
-    "drizzle-kit": "^0.31.11",
-    "echarts": "^6.1.0",
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
-    "esbuild": "^0.28.2",
-    "fflate": "^0.8.4",
     "pinia": "^3.0.4",
     "sass": "^1.108.2",
     "typescript": "^5.9.3",
@@ -58,7 +47,8 @@
     "vitest": "^5.1.2",
     "vue": "^3.5.47",
     "vue-router": "^4.6.5",
-    "vue-tsc": "^3.4.1"
+    "vue-tsc": "^3.4.1",
+    "wait-on": "^9.0.1"
   },
   "packageManager": "pnpm@12.16.1"
 }

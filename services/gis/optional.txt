@@ -1,0 +1,20 @@
+sharp
+@geoserver-ts/cache-redis
+@geoserver-ts/queue-bullmq
+@geoserver-ts/blobstore-s3
+@geoserver-ts/auth
+@geoserver-ts/catalog-postgres
+ioredis
+bullmq
+@aws-sdk/client-s3
+pg
+jose
+ldapjs
+shapefile
+flatgeobuf
+adm-zip
+pino-pretty
+
+说明：以上依赖仅在被配置启用时才需要安装；
+默认配置（文件系统 Catalog、文件系统瓦片、进程内缓存、本地用户库）不需要其中任何一个，
+sharp 除外——它负责地图栅格化，是唯一无法避免的原生模块。

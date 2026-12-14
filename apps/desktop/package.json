@@ -1,0 +1,8 @@
+{
+  "name": "@sa-box/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SA Box 桌面壳：窗口 + 子进程编排（模板）",
+  "type": "commonjs",
+  "main": "dist/main/index.js"
+}
