@@ -73,7 +73,6 @@ services/gis/              geoserver-ts 官方 bundle（第三方产物，不参
 | `pnpm test` | vitest（模板默认无测试，`passWithNoTests`） |
 | `pnpm gis:install` | 给 `services/gis` 安装 sharp |
 | `pnpm package:win:dir` | 输出未封装目录 `release/win-dir/win-unpacked`（调试用） |
-| `pnpm package:clean` | 删除所有打包/构建产物（`release/`、三个 `dist/`、`apps/renderer/public/assets`） |
 | `pnpm package:win:nsis` | 输出 NSIS 安装包 `release/win-nsis/SA Box-<版本>-Setup.exe`（约 55s / 126 MB，含开始菜单+桌面快捷方式与卸载器） |
 
 ---
