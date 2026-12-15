@@ -70,7 +70,8 @@ services/gis/              geoserver-ts 官方 bundle（第三方产物，不参
 | `pnpm typecheck` | 三个 `tsc/vue-tsc --noEmit` |
 | `pnpm test` | vitest（模板默认无测试，`passWithNoTests`） |
 | `pnpm gis:install` | 给 `services/gis` 安装 sharp |
-| `pnpm package:win:dir` | 输出未封装目录（打包骨架，见 PLAN.md §9） |
+| `pnpm package:win:dir` | 输出未封装目录 `release/win-dir/win-unpacked`（调试用） |
+| `pnpm package:win:nsis` | 输出 NSIS 安装包 `release/win-nsis/SA Box-<版本>-Setup.exe`（约 55s / 126 MB，含开始菜单+桌面快捷方式与卸载器） |
 
 ---
 
@@ -91,5 +92,6 @@ services/gis/              geoserver-ts 官方 bundle（第三方产物，不参
 
 ## 已知未做
 
-打包时服务端 `node_modules` 的收集、日志落盘、端口冲突自动改端口、托盘/单实例细节 —— 都在
-`PLAN.md` §9 里记了，接入第一个真实项目时再补。
+打包（dir 与 NSIS 安装包）已实测可用；日志落盘、自动更新、代码签名、端口冲突自动改端口等
+剩下的事项都在 `PLAN.md` §9 里记了，按需再补。打包的几个关键约束（服务端留在 asar、内层
+`package.json` 要打进包、GIS 的 node_modules 单独 extraResources）见 `PLAN.md` §3.2。

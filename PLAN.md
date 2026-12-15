@@ -21,7 +21,7 @@
 - 不做用户/权限、数据库、业务模型（工程/杆塔/分组/识别一律删除）。
 - 不做 Java / JDK / MySQL / Redis / Maven / Python 相关任何内容。
 - 不做完整服务状态机/日志尾读/诊断导出（模板层不引入这些复杂度）。
-- 打包（`electron-builder`）只保留配置骨架，安装版验收放到接入第一个真实项目时再做。
+- 打包（`electron-builder`）已可出 `dir` 与 `win:nsis` 安装包（见 §3.2），不再"只留骨架"；自动更新/签名不在范围内。
 
 ---
 
@@ -123,6 +123,29 @@ Electron 主进程
 - 默认对全部路由生效（`meta.requiresServer !== false`），新加页面无需记得写守卫。
 - GIS 就绪**不阻塞**进入：它只影响"能不能用地图"，状态单独展示。
 
+### 3.2 打包（dir 与 NSIS 安装包）
+
+| 要点 | 做法 |
+|---|---|
+| 服务端位置 | **留在 asar 内**（`app.getAppPath()` 下 fork）。它 require 的 fastify/@nestjs 也在 asar 内，挪到 resources 会解析不到依赖 |
+| 内层 package.json | `apps/desktop/package.json`、`apps/server/package.json` 必须打进包：它们声明 `type: commonjs`，是 Node 判断 CJS/ESM 的最近依据。缺了它，asar 根 `package.json` 的 `type: module` 会让主进程被当 ESM（`exports is not defined`） |
+| GIS 位置 | `extraResources` 到 `resources/gis`（自带 node_modules 与 sharp 原生模块，必须在 asar 外）；**node_modules 需单独一条 extraResources**，electron-builder 默认跳过它，漏掉 sharp 会导致 GIS 起不来 |
+| 管理界面 | `resources/gis/dist/web`（`pnpm web:build` 产物，随仓库提交） |
+| 图标 | 打包后读 `resources/icon.png`（asar 内不含 build/） |
+| 命令 | `pnpm package:win:dir`（未封装目录，调试快）/ `pnpm package:win:nsis`（NSIS 安装包，本机约 55s，约 126 MB） |
+
+**实测（2026-12-15）**：`pnpm package:win:nsis` → `release/win-nsis/SA Box-0.1.0-Setup.exe`（126 MB）；
+静默安装 `/S /D=...`、运行已安装的 exe 后 `19000/api/v1/hello`、`18082/health`、`18082/geoserver/web` 全部 200；
+静默卸载后目录/快捷方式/卸载注册项均无残留。
+
+**踩过的坑**：
+
+- `services/gis/package.json` 里曾有一条 `"sa-box": "file:../.."` 的错误依赖 → npm 在 `node_modules` 里生成指向项目根目录的符号链接 →
+  electron-builder 把符号链接一并拷贝 → 7-Zip 扫描 `win-unpacked` 时顺着它绕回 `release/…` 无限循环，NSIS 构建卡在 `Scanning the drive`（高 CPU、零 IO）。已删除该依赖并重建 `package-lock.json`。
+- 构建中断会留下孤儿 `7za` 占满 CPU；中断后先查进程再重跑。
+- 环境里若残留 `ELECTRON_RUN_AS_NODE=1`，Electron 会退化成 Node（`bad option` 或 `app` undefined）——启动器里需清掉。
+- 不设 `electronLanguages`：裁剪 `locales/*.pak` 会批量删除，部分沙箱/杀软会拦；要瘦身时再开。
+
 ---
 
 ## 4. 服务端功能（就这一个）
@@ -203,9 +226,10 @@ GET /api/v1/hello
 
 | 项 | 现状 | 何时处理 |
 |---|---|---|
-| 打包 | `electron-builder.yml` 有骨架，但 server 的 `node_modules` 收集与 `asarUnpack` 未验证 | 接入第一个真实项目时 |
+| 打包 | 已实测：`pnpm package:win:nsis` 产出 126 MB 安装包并静默安装/运行/卸载通过（asar + GIS extraResources，详见 §3.2） | 已验证（2026-12-15） |
+| 未签名 | 无代码签名证书，SmartScreen 会提示未知发布者 | 正式分发前配证书 |
 | 日志 | 子进程 stdout 直接进主进程控制台，不落盘 | 需要排查现场问题时再加 |
 | 孤儿进程 | 服务端有 stdin 看门狗（壳被强杀会自退，实测 19000 立即可复用）；**GIS 是第三方产物**，加不了同样的钩子，只杀主进程时可能残留 18082 | 需要时用 Job Object 或给 gis 产物套一层壳 |
-| 端口冲突 | 固定端口，冲突即启动页报失败 | 需要时再做自动改端口 |
-| GIS 产物 | `services/gis/server.mjs` 由外部仓库 `pnpm bundle` 产出，本仓库不构建它 | 保持"消费产物"策略 |
-| 托盘/单实例 | 单实例锁已加（重复启动会打印明确提示）；托盘未实现 | 按需加 |
+| 端口冲突 | 固定端口，启壳前会预检 19000 并把"端口被占用"写到启动页 | 需要时再做自动改端口 |
+| GIS 产物 | `services/gis/server.mjs` 由外部仓库 `pnpm bundle` 产出，管理界面来自 `pnpm web:build`（`dist/web` 随包提交）；本仓库不构建它 | 保持"消费产物"策略 |
+| 托盘/单实例 | 单实例锁 + 托盘（关闭确认/最小化到托盘/菜单状态）已实现 | 已验证 |

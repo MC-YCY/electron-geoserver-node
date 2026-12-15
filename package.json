@@ -19,7 +19,7 @@
     "typecheck": "tsc -p apps/server/tsconfig.json --noEmit && tsc -p apps/desktop/tsconfig.json --noEmit && vue-tsc -p apps/renderer/tsconfig.json --noEmit",
     "start": "electron .",
     "test": "vitest run",
-    "gis:install": "npm install --prefix services/gis --omit=dev",
+    "gis:install": "cd services/gis && npm ci --omit=dev",
     "package:win:dir": "pnpm build && electron-builder --win dir --config.directories.output=release/win-dir",
     "package:win:nsis": "pnpm build && electron-builder --win nsis --config.directories.output=release/win-nsis"
   },

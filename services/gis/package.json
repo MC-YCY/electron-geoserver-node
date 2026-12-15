@@ -6,7 +6,6 @@
   "type": "module",
   "main": "server.mjs",
   "dependencies": {
-    "sa-box": "file:../..",
     "sharp": "0.33.5"
   }
 }
