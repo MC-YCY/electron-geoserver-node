@@ -14,3 +14,6 @@ userdata/
 
 # 第三方产物：入口/清单/管理界面提交，安装出的原生依赖不提交
 services/gis/node_modules/
+
+# Cesium 运行时静态资源（由 vite.config.ts 的 cesiumAssets 拷入，随 mars3d-cesium 版本再生成）
+apps/renderer/public/assets/

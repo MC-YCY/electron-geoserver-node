@@ -40,6 +40,10 @@ export interface DesktopApi {
     retry(): Promise<BootState>
     onStateChange(listener: (state: BootState) => void): () => void
   }
+  /** 地图模块：原生目录选择（返回目录绝对路径；取消为 null） */
+  map: {
+    selectTifDir(): Promise<string | null>
+  }
 }
 
 declare global {

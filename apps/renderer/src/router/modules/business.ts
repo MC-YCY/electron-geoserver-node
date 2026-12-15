@@ -21,6 +21,15 @@ export const businessRoutes: RouteRecordRaw = {
       },
     },
     {
+      path: 'map',
+      name: 'business-map',
+      component: () => import('@/views/business/map/index.vue'),
+      meta: {
+        title: '地图',
+        breadcrumb: [{ label: '业务程序', to: '/business/tasks' }, { label: '地图' }],
+      },
+    },
+    {
       path: 'dashboard',
       name: 'business-dashboard',
       component: () => import('@/views/business/dashboard/index.vue'),

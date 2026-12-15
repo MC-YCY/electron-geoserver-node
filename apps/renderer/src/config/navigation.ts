@@ -4,6 +4,7 @@ import {
   CloudServerOutlined,
   DashboardOutlined,
   DeploymentUnitOutlined,
+  EnvironmentOutlined,
   FormOutlined,
   UnorderedListOutlined,
 } from '@ant-design/icons-vue'
@@ -35,6 +36,7 @@ export const businessNav: NavGroup[] = [
     icon: AppstoreOutlined,
     items: [
       { to: '/business/tasks', label: '任务列表', icon: UnorderedListOutlined },
+      { to: '/business/map', label: '地图', icon: EnvironmentOutlined },
       { to: '/business/dashboard', label: '数据看板', icon: DashboardOutlined },
       { to: '/business/form', label: '表单示例', icon: FormOutlined },
     ],

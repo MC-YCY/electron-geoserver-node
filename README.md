@@ -46,14 +46,16 @@ apps/
     src/main/index.ts      窗口 + 拉子进程 + 退出收尾
     src/preload/index.ts   白名单桥：appInfo / openExternal / 窗口控制
   renderer/                Vue 3 + Ant Design Vue（Vite）
-    src/views/business/    三个示意页：任务列表 / 数据看板 / 表单示例
+    src/views/business/    示意页：任务列表 / 地图 / 数据看板 / 表单示例
     src/views/service/     服务概览（壳 + 服务端 + GIS 探活）
     src/views/startup/     启动页（两个服务都就绪后自动进入）
     src/layouts/           BusinessLayout / ServiceLayout（侧栏 + 内容）
     src/api/health.ts      探活：core 与 GIS 各自直连（两个独立服务）
+    src/api/map.ts         地图接口：图层列表 / 发布 TIF 目录
     src/styles/            设计 token / 主题 / AntD 覆写（**原样保留**）
   server/                  NestJS + Fastify
-    src/modules/hello/     唯一的接口
+    src/modules/hello/     自检接口
+    src/modules/map/       地图发布：扫描目录 → 调 GIS REST（GeoTIFF → CoverageStore + 图层）
 services/gis/              geoserver-ts 官方 bundle（第三方产物，不参与构建）
 ```
 
@@ -72,6 +74,17 @@ services/gis/              geoserver-ts 官方 bundle（第三方产物，不参
 | `pnpm gis:install` | 给 `services/gis` 安装 sharp |
 | `pnpm package:win:dir` | 输出未封装目录 `release/win-dir/win-unpacked`（调试用） |
 | `pnpm package:win:nsis` | 输出 NSIS 安装包 `release/win-nsis/SA Box-<版本>-Setup.exe`（约 55s / 126 MB，含开始菜单+桌面快捷方式与卸载器） |
+
+---
+
+## 地图模块（Mars3D + geoserver-ts）
+
+- 入口：业务侧「地图」页（`/business/map`）。左边选本机 GeoTIFF 所在目录并发布，右边是 Mars3D 三维地球（默认天地图影像＋注记底图）。
+- 链路：渲染层 → core `POST /api/v1/map/publish { dir }` → core 调 geoserver-ts REST（工作区 `sabox`，先删旧存储再 `PUT .../file.geotiff`）→ 返回图层 bbox。
+- 画法：按 bbox 向 WMS 要一张 GetMap 图片（EPSG:4326 / PNG / 透明），用 Mars3D `ImageLayer` 贴到矩形范围；不用瓦片化的 WmsLayer（它对 geoserver-ts 要先 GetCapabilities，会拿不到瓦片）。
+- GIS 目前只认 EPSG:4326：非 4326 的 TIF 仍可发布，但图层列表里只标注不叠加。
+- Mars3D 接入：用官方 `vite-plugin-mars3d`（Cesium 走全局脚本 + `CESIUM_BASE_URL`，mars3d ESM import；monorepo 下它的静态拷贝找不到包，Cesium 资源由 vite.config.ts 的 `cesiumAssets` 按绝对路径拷到 `public/assets/mars3d-cesium`）。
+- CSP（`index.html`）必须放开：`script-src` 需要 `'unsafe-eval' 'wasm-unsafe-eval' blob: 'unsafe-inline'`（Cesium eval/wasm、blob Worker 及 Worker 内 importScripts、插件注入的 CESIUM_BASE_URL 内联脚本）；`img-src` 需要本机端口与 `https://*.tianditu.gov.cn`。
 
 ---
 

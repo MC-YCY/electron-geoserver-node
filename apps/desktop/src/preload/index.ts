@@ -39,6 +39,10 @@ const api = {
       return () => ipcRenderer.removeListener('boot:state-changed', handler)
     },
   },
+  /** 地图模块：原生目录选择（选 GeoTIFF 所在目录） */
+  map: {
+    selectTifDir: (): Promise<string | null> => ipcRenderer.invoke('map:select-tif-dir'),
+  },
 }
 
 export type DesktopApi = typeof api

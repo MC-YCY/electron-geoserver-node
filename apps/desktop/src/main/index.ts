@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  dialog,
   ipcMain,
   Menu,
   nativeImage,
@@ -168,6 +169,8 @@ function startServices(): void {
   const server = startChild('server', serverEntry(), {
     CORE_PORT: String(SERVER_PORT),
     CORE_HOST: '127.0.0.1',
+    // 服务端调 GIS REST（发布 TIF）时用，端口不写死在服务端里
+    GIS_BASE_URL: `http://127.0.0.1:${GIS_PORT}`,
     APP_VERSION: app.getVersion(),
     // 允许服务端在壳消失（stdin 管道 EOF）时自行退出，避免孤儿进程占端口
     CORE_PARENT_WATCHDOG: '1',
@@ -359,6 +362,18 @@ function createWindow(): void {
     mainWindow?.webContents.send('boot:state-changed', bootState)
   })
 
+  // 开发期把渲染层 console 转发到主进程终端：调地图/三维这类页面时，终端里也能看到报错
+  if (!app.isPackaged) {
+    const contents = mainWindow.webContents as unknown as {
+      on: (event: string, listener: (...args: unknown[]) => void) => void
+    }
+    contents.on('console-message', (...args) => {
+      const details = args[0] as { message?: string; level?: string }
+      const message = typeof args[2] === 'string' ? args[2] : details?.message
+      console.log(`[renderer] ${String(message ?? '')}`)
+    })
+  }
+
   if (app.isPackaged) {
     void mainWindow.loadFile(path.join(repoRoot(), 'apps/renderer/dist/index.html'))
   } else {
@@ -394,6 +409,17 @@ function registerIpc(): void {
     if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return false
     void shell.openExternal(url)
     return true
+  })
+
+  /** 地图页「选择 TIF 目录」：原生目录选择框，取消返回 null */
+  ipcMain.handle('map:select-tif-dir', async (): Promise<string | null> => {
+    const options: Electron.OpenDialogOptions = {
+      title: '选择 GeoTIFF 所在目录',
+      buttonLabel: '选择此目录',
+      properties: ['openDirectory'],
+    }
+    const result = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options)
+    return result.canceled ? null : (result.filePaths[0] ?? null)
   })
   ipcMain.handle('window:minimize', () => mainWindow?.minimize())
   ipcMain.handle('window:toggle-maximize', () => {
