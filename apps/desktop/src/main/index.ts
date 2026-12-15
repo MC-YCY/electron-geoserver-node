@@ -420,15 +420,16 @@ function registerIpc(): void {
     return error === ''
   })
 
-  /** 地图页「选择 TIF 目录」：原生目录选择框，取消返回 null */
-  ipcMain.handle('map:select-tif-dir', async (): Promise<string | null> => {
+  /** 地图页「选择 TIF 文件」：原生多选文件框，只列出 .tif/.tiff；取消返回空数组 */
+  ipcMain.handle('map:select-tif-files', async (): Promise<string[]> => {
     const options: Electron.OpenDialogOptions = {
-      title: '选择 GeoTIFF 所在目录',
-      buttonLabel: '选择此目录',
-      properties: ['openDirectory'],
+      title: '选择 GeoTIFF 文件',
+      buttonLabel: '选择',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'GeoTIFF', extensions: ['tif', 'tiff'] }],
     }
     const result = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options)
-    return result.canceled ? null : (result.filePaths[0] ?? null)
+    return result.canceled ? [] : result.filePaths
   })
   ipcMain.handle('window:minimize', () => mainWindow?.minimize())
   ipcMain.handle('window:toggle-maximize', () => {

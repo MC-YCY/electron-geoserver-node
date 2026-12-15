@@ -24,7 +24,12 @@ async function bootstrap(): Promise<void> {
    * 不开 CORS 的话浏览器会直接拦掉响应 —— 表现为"服务明明起来了，页面一直转圈"。
    * 服务只监听回环，没有对外暴露面，这里放开来源是安全的。
    */
-  app.enableCors({ origin: true, credentials: false })
+  // 注意显式放行 DELETE：@fastify/cors 默认 methods 不含 DELETE，地图页删除图层会被预检拦下
+  app.enableCors({
+    origin: true,
+    credentials: false,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  })
   app.useGlobalFilters(new ApiExceptionFilter())
   app.enableShutdownHooks()
 

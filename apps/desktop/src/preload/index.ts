@@ -41,9 +41,9 @@ const api = {
       return () => ipcRenderer.removeListener('boot:state-changed', handler)
     },
   },
-  /** 地图模块：原生目录选择（选 GeoTIFF 所在目录） */
+  /** 地图模块：原生多选文件框（选 GeoTIFF 文件；取消返回空数组） */
   map: {
-    selectTifDir: (): Promise<string | null> => ipcRenderer.invoke('map:select-tif-dir'),
+    selectTifFiles: (): Promise<string[]> => ipcRenderer.invoke('map:select-tif-files'),
   },
 }
 

@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { FolderOpenOutlined, ReloadOutlined, RocketOutlined } from '@ant-design/icons-vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { DeleteOutlined, FileAddOutlined, ReloadOutlined, RocketOutlined } from '@ant-design/icons-vue'
 import * as mars3d from 'mars3d'
 import 'mars3d/mars3d.css'
-import { fetchMapLayers, publishTifDir, type MapLayerInfo } from '@/api/map'
+import { deleteMapLayer, fetchMapLayers, publishTifFiles, type MapLayerInfo } from '@/api/map'
 import { desktopAvailable, getDesktop } from '@/api/desktop'
 
 /**
- * 地图模块：选本机 GeoTIFF 目录 → 服务端调 geoserver-ts REST 发布 → Mars3D 地球叠加 WMS 图层。
+ * 地图模块：选本机 GeoTIFF 文件 → 服务端调 geoserver-ts REST 发布 → Mars3D 地球叠加 WMS 图层。
+ * 已发布图层可勾选显隐、定位，也可删除（同步删掉 GIS 里的存储与图层）。
  *
  * Mars3D 的接入与 冀北/jibei_shuzishaobing_statistics_ui 一致：用 vite-plugin-mars3d（见 vite.config.ts），
  * Cesium 由插件注入成全局脚本（window.Cesium + CESIUM_BASE_URL），mars3d 直接 ESM import；
@@ -24,9 +25,26 @@ interface LayerEntry {
 
 const isSupported = (info: MapLayerInfo): boolean => info.crs.toUpperCase() === 'EPSG:4326'
 
+const baseName = (filePath: string): string => filePath.split(/[\\/]/).pop() ?? filePath
+
 const map = shallowRef<mars3d.Map | null>(null)
 const mapReady = ref(false)
-const dirPath = ref('')
+/** 已选中的 TIF 文件（原生多选框，可多次选择累加） */
+const files = ref<string[]>([])
+/** 浏览器调试模式的降级输入：一行一个 TIF 绝对路径 */
+const manualPaths = ref('')
+/** 正在删除的图层名（layerName），用于按钮 loading */
+const deleting = ref('')
+
+const parseManual = (): string[] =>
+  manualPaths.value
+    .split(/[\r\n;；]+/)
+    .map((item) => item.trim().replace(/^["']|["']$/g, ''))
+    .filter(Boolean)
+
+/** 待发布文件：桌面用原生选择结果，浏览器用降级手输 */
+const candidateFiles = (): string[] => (desktopAvailable ? files.value : parseManual())
+const canPublish = computed(() => candidateFiles().length > 0)
 const publishing = ref(false)
 const loadingLayers = ref(false)
 const errorMsg = ref('')
@@ -141,22 +159,51 @@ function toggleLayer(entry: LayerEntry, show: boolean): void {
   entry.show = show
 }
 
-async function chooseDir(): Promise<void> {
+async function chooseFiles(): Promise<void> {
   if (!desktopAvailable) return
+  errorMsg.value = ''
   try {
-    const dir = await getDesktop().map.selectTifDir()
-    if (dir) dirPath.value = dir
+    const picked = await getDesktop().map.selectTifFiles()
+    if (picked.length > 0) {
+      // 累加去重：多次选择可攒成一批一起发布
+      files.value = [...new Set([...files.value, ...picked])]
+    }
   } catch (error) {
     errorMsg.value = (error as Error).message
+  }
+}
+
+function clearFiles(): void {
+  files.value = []
+  manualPaths.value = ''
+}
+
+/** 删除已发布图层：先删 GIS（失败则不动 UI），成功再从地图与列表移除 */
+async function removeLayer(info: MapLayerInfo): Promise<void> {
+  deleting.value = info.layerName
+  errorMsg.value = ''
+  noticeMsg.value = ''
+  try {
+    await deleteMapLayer(info.name)
+    const instance = map.value
+    const layer = wmsLayers.get(info.layerName)
+    if (layer && instance) instance.removeLayer(layer, true)
+    wmsLayers.delete(info.layerName)
+    layers.value = layers.value.filter((entry) => entry.info.layerName !== info.layerName)
+    noticeMsg.value = `已删除图层 ${info.title}`
+  } catch (error) {
+    errorMsg.value = `删除失败：${(error as Error).message}`
+  } finally {
+    deleting.value = ''
   }
 }
 
 async function publish(): Promise<void> {
   errorMsg.value = ''
   noticeMsg.value = ''
-  const dir = dirPath.value.trim()
-  if (!dir) {
-    errorMsg.value = '请先选择 GeoTIFF 所在目录'
+  const selected = candidateFiles()
+  if (selected.length === 0) {
+    errorMsg.value = '请先选择 .tif / .tiff 文件'
     return
   }
   if (!map.value) {
@@ -165,7 +212,7 @@ async function publish(): Promise<void> {
   }
   publishing.value = true
   try {
-    const result = await publishTifDir(dir)
+    const result = await publishTifFiles(selected)
     for (const info of result.layers) upsertLayer(info)
     const lastSupported = [...result.layers].reverse().find((info) => isSupported(info))
     if (lastSupported) flyTo(lastSupported)
@@ -179,6 +226,10 @@ async function publish(): Promise<void> {
       parts.push(`${result.failed.length} 个失败：${result.failed[0].file}（${result.failed[0].message}）`)
     }
     noticeMsg.value = parts.join('；')
+    // 成功的从待发布选择里移除；失败的保留下来方便重试
+    const failedNames = new Set(result.failed.map((item) => baseName(item.file)))
+    if (desktopAvailable) files.value = files.value.filter((file) => failedNames.has(baseName(file)))
+    else manualPaths.value = ''
   } catch (error) {
     errorMsg.value = (error as Error).message
   } finally {
@@ -225,7 +276,7 @@ onBeforeUnmount(() => {
     <header class="page-header">
       <div>
         <h1>地图</h1>
-        <p>选择本机 GeoTIFF 所在目录，服务端通过 geoserver-ts 发布为 WMS 图层后，在 Mars3D 地球上叠加显示。</p>
+        <p>选择本机 GeoTIFF 文件，服务端通过 geoserver-ts 发布为 WMS 图层后，在 Mars3D 地球上叠加显示；已发布图层可随时删除。</p>
       </div>
     </header>
 
@@ -233,24 +284,33 @@ onBeforeUnmount(() => {
       <aside class="map-side surface">
         <section class="block">
           <h2 class="block-title">发布 GeoTIFF</h2>
-          <a-input
-            v-model:value="dirPath"
-            size="small"
-            placeholder="选择或输入 TIF 所在目录"
-            allow-clear
-            @press-enter="publish"
-          />
           <div class="row">
-            <a-button size="small" :disabled="!desktopAvailable" @click="chooseDir">
-              <template #icon><FolderOpenOutlined /></template>
-              选择目录
+            <a-button size="small" :disabled="!desktopAvailable" @click="chooseFiles">
+              <template #icon><FileAddOutlined /></template>
+              选择 TIF 文件
             </a-button>
-            <a-button size="small" type="primary" :loading="publishing" @click="publish">
+            <a-button size="small" type="primary" :loading="publishing" :disabled="!canPublish" @click="publish">
               <template #icon><RocketOutlined /></template>
               发布并加载
             </a-button>
           </div>
-          <p v-if="!desktopAvailable" class="hint">浏览器模式无法弹目录选择框，请手动填写目录路径。</p>
+          <a-textarea
+            v-if="!desktopAvailable"
+            v-model:value="manualPaths"
+            size="small"
+            :rows="2"
+            placeholder="浏览器模式：一行一个 TIF 文件绝对路径，如 D:/data/dem.tif"
+          />
+          <p v-if="!desktopAvailable" class="hint">浏览器模式无法弹文件选择框，可手动填写 TIF 文件路径（桌面端支持多选）。</p>
+          <div v-if="files.length > 0 && desktopAvailable" class="picked">
+            <div class="picked-head">
+              <span>已选 {{ files.length }} 个文件</span>
+              <button type="button" class="link-btn" @click="clearFiles">清空</button>
+            </div>
+            <ul class="picked-list">
+              <li v-for="file in files" :key="file" :title="file">{{ baseName(file) }}</li>
+            </ul>
+          </div>
           <a-alert v-if="errorMsg" type="error" show-icon :message="errorMsg" />
           <a-alert v-else-if="noticeMsg" type="success" show-icon :message="noticeMsg" />
         </section>
@@ -273,16 +333,34 @@ onBeforeUnmount(() => {
               >
                 <span class="layer-title" :title="entry.info.title">{{ entry.info.title }}</span>
               </a-checkbox>
-              <span
-                v-if="!entry.supported"
-                class="unsupported"
-                :title="`坐标系 ${entry.info.crs}，GIS 只支持 EPSG:4326，无法叠加`"
-              >
-                {{ entry.info.crs }}
+              <span class="layer-actions">
+                <span
+                  v-if="!entry.supported"
+                  class="unsupported"
+                  :title="`坐标系 ${entry.info.crs}，GIS 只支持 EPSG:4326，无法叠加`"
+                >
+                  {{ entry.info.crs }}
+                </span>
+                <button v-else class="locate" type="button" title="定位到该图层" @click="flyTo(entry.info)">
+                  定位
+                </button>
+                <a-popconfirm
+                  title="删除已发布的图层？"
+                  description="会同时删除 geoserver-ts 里对应的栅格存储与图层"
+                  ok-text="删除"
+                  cancel-text="取消"
+                  @confirm="removeLayer(entry.info)"
+                >
+                  <button
+                    class="remove"
+                    type="button"
+                    title="删除图层"
+                    :disabled="deleting === entry.info.layerName"
+                  >
+                    <DeleteOutlined />
+                  </button>
+                </a-popconfirm>
               </span>
-              <button v-else class="locate" type="button" title="定位到该图层" @click="flyTo(entry.info)">
-                定位
-              </button>
             </li>
           </ul>
         </section>
@@ -395,6 +473,84 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   vertical-align: bottom;
   font-size: 12.5px;
+}
+
+.picked {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-secondary, rgba(0, 0, 0, 0.03));
+}
+
+.picked-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.link-btn {
+  border: none;
+  background: transparent;
+  color: var(--brand-primary);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0 2px;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.picked-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 88px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--text-primary);
+
+  li {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.layer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  &:hover:not(:disabled) {
+    color: #d4380d;
+    background: rgba(212, 56, 13, 0.08);
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 }
 
 .locate {

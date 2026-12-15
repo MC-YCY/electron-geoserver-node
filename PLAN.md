@@ -59,7 +59,7 @@ sa-box/
 │  │     ├─ config/navigation.ts  两套侧栏菜单
 │  │     ├─ api/runtime.ts   waitAllReady / retryBoot（两服务真实请求判定）
 │  │     ├─ api/health.ts    探活：core 与 GIS 各自独立直连
-│  │     ├─ api/map.ts       地图：图层列表 / 发布 TIF 目录
+│  │     ├─ api/map.ts       地图：图层列表 / 发布 TIF 文件 / 删除图层
 │  │     ├─ api/desktop.ts   唯一访问 IPC 的入口
 │  │     ├─ components/      TitleBar / StatusDot（原有组件）
 │  │     ├─ stores/{theme,runtime}.ts  主题 / 启动状态
@@ -155,10 +155,11 @@ Electron 主进程
 - 渲染用 Mars3D（Cesium 底座），接入方式照 `冀北/jibei_shuzishaobing_statistics_ui`：`vite-plugin-mars3d` 官方插件（Cesium 走全局脚本 + `CESIUM_BASE_URL`；mars3d ESM import，`mars3d-cesium` external 到 `window.Cesium`）。
   - 不能直接把 `mars3d` 和 `mars3d-cesium` 一起 Rollup 打包：mars3d 要给 Cesium 命名空间挂增强方法，Rollup 的 ESM 命名空间被冻结 → `Cannot add property _mars3d_include`。
   - 本仓库是 pnpm monorepo，插件的静态拷贝按 root 下 `node_modules/` 找包会落空 → `vite.config.ts` 的 `cesiumAssets` 按绝对路径把 Cesium Build 拷到 `public/assets/mars3d-cesium`。
-- 发布：`POST /api/v1/map/publish { dir }`（core）→ geoserver-ts REST：建工作区 `sabox`（409 视为成功）→ 删旧 coveragestore（重发布幂等）→ `PUT .../file.geotiff` 上传 → 返回 bbox/crs。
+- 发布：`POST /api/v1/map/publish { files: [绝对路径...] }`（core，逐个校验存在与 .tif/.tiff 扩展名，坏项进 failed）→ geoserver-ts REST：建工作区 `sabox`（409 视为成功）→ 删旧 coveragestore（重发布幂等）→ `PUT .../file.geotiff` 上传 → 返回 bbox/crs；`DELETE /api/v1/map/layers/:name` → 删 coveragestore?recurse=true（404 幂等）。
+- CORS：`enableCors` 必须显式包括 DELETE，否则渲染层删除会被预检拦住（`Failed to fetch`）。
 - 叠加：因 GIS 只认 EPSG:4326、WmsLayer 依赖 GetCapabilities 拿不到瓦片，改为按 bbox 生成一张 WMS `GetMap` 图片，用 `ImageLayer` 贴矩形。非 4326 图层只列出不叠加。
 - CSP（`apps/renderer/index.html`）：Cesium/Mars3D 需要 `script-src ... 'unsafe-eval' 'wasm-unsafe-eval' blob: 'unsafe-inline'`，`img-src` 需本机端口与 `https://*.tianditu.gov.cn`；`worker-src blob:`。少了 blob: 会在 Worker `importScripts` 处被拦，表现为地图全黑。
-- 新增地图页：`views/business/map/index.vue`（左栏发布+图层列表，右侧容器 `#sabox-map-canvas`）；native 选目录走 preload 的 `map.selectTifDir`（`dialog.showOpenDialog`，浏览器里退回手输路径）。
+- 新增地图页：`views/business/map/index.vue`（左栏选文件+已选清单+发布+图层列表（显隐/定位/删除弹窗确认），右侧容器 `#sabox-map-canvas`）；native 多选文件走 preload 的 `map.selectTifFiles`（`dialog.showOpenDialog` openFile+multiSelections+filters tif/tiff，浏览器里退回手输路径）。
 
 ## 4. 服务端功能（就这一个）
 

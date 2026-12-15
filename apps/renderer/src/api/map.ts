@@ -37,13 +37,22 @@ export async function fetchMapLayers(): Promise<{ workspace: string; layers: Map
   return (await response.json()) as { workspace: string; layers: MapLayerInfo[] }
 }
 
-/** 把本机目录下的 .tif/.tiff 发布成 WMS 图层（服务端调 GIS REST 完成） */
-export async function publishTifDir(dir: string): Promise<PublishResult> {
+/** 发布选中的本机 .tif/.tiff 文件（服务端逐个调 GIS REST 上传成图层） */
+export async function publishTifFiles(files: string[]): Promise<PublishResult> {
   const response = await fetch(`${SERVER_BASE}/api/v1/map/publish`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ dir }),
+    body: JSON.stringify({ files }),
   })
   if (!response.ok) throw new Error(await parseError(response))
   return (await response.json()) as PublishResult
+}
+
+/** 删除一个已发布图层（服务端删 GIS 对应 coveragestore + Coverage + 图层） */
+export async function deleteMapLayer(name: string): Promise<{ name: string }> {
+  const response = await fetch(`${SERVER_BASE}/api/v1/map/layers/${encodeURIComponent(name)}`, {
+    method: 'DELETE',
+  })
+  if (!response.ok) throw new Error(await parseError(response))
+  return (await response.json()) as { name: string }
 }

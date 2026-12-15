@@ -31,15 +31,22 @@ interface GisLayersResponse {
   layers?: { layer?: GisLayer | GisLayer[] }
 }
 
+interface PickedFile {
+  /** 本机绝对路径 */
+  path: string
+  /** 原文件名（展示名 + 生成存储名） */
+  name: string
+}
+
 const asArray = <T>(value: T | T[] | undefined): T[] =>
   value === undefined || value === null ? [] : Array.isArray(value) ? value : [value]
 
 /**
- * 把「本机目录里的 GeoTIFF」发布成可用的 WMS 图层。
+ * 把「本机选中的 GeoTIFF 文件」发布成可用的 WMS 图层，并可删除已发布的图层。
  *
  * 走的都是 geoserver-ts 原生 REST：
  *   POST   /rest/workspaces                                    建工作区（已存在返回 409，视为成功）
- *   DELETE /rest/workspaces/<ws>/coveragestores/<store>?recurse=true  重复发布时先删旧存储
+ *   DELETE /rest/workspaces/<ws>/coveragestores/<store>?recurse=true  重发布前删旧存储 / 删除已发布图层
  *   PUT    /rest/workspaces/<ws>/coveragestores/<store>/file.geotiff  上传栅格并自动建 Coverage + 图层
  *   GET    /rest/layers                                        列图层（恢复到页面时用）
  */
@@ -55,29 +62,23 @@ export class MapService {
       .map((layer) => this.toInfo(layer.name!, layer.name!.split(':')[1] ?? layer.name!, layer.bbox, layer.crs))
   }
 
-  async publishDirectory(dir: string): Promise<PublishResult> {
-    const directory = this.assertDirectory(dir)
-    const entries = await fs.readdir(directory, { withFileTypes: true })
-    const tifs = entries
-      .filter((entry) => entry.isFile() && /\.tiff?$/i.test(entry.name))
-      .map((entry) => entry.name)
-      .sort((a, b) => a.localeCompare(b))
-
-    if (tifs.length === 0) {
-      throw new ApiException(400, 'NO_TIF', '该目录下没有 .tif / .tiff 文件，请换一个目录')
+  /** 发布用户选中的一批 TIF 文件（路径来自渲染层/原生文件选择框） */
+  async publishFiles(files: unknown): Promise<PublishResult> {
+    const { valid, failed } = this.inspectFiles(files)
+    if (valid.length === 0) {
+      throw new ApiException(400, 'NO_TIF', `没有可发布的 .tif / .tiff 文件：${failed[0]?.message ?? '请重新选择'}`)
     }
 
     await this.ensureWorkspace()
 
     const layers: MapLayerInfo[] = []
-    const failed: PublishResult['failed'] = []
     const usedNames = new Set<string>()
 
-    for (const file of tifs) {
-      const name = uniqueName(slugify(file), usedNames)
+    for (const file of valid) {
+      const name = uniqueName(slugify(file.name), usedNames)
       try {
         await this.deleteStore(name)
-        const buffer = await fs.readFile(path.join(directory, file))
+        const buffer = await fs.readFile(file.path)
         const response = await this.gisFetch(`/geoserver/rest/workspaces/${MAP_WORKSPACE}/coveragestores/${encodeURIComponent(name)}/file.geotiff`, {
           method: 'PUT',
           headers: { 'content-type': 'image/tiff' },
@@ -90,9 +91,9 @@ export class MapService {
         const upload = data.upload
         if (!upload?.layer) throw new Error('GIS 未返回图层信息')
         const layerName = `${MAP_WORKSPACE}:${upload.layer}`
-        layers.push(this.toInfo(layerName, file, upload.bbox, upload.crs))
+        layers.push(this.toInfo(layerName, file.name, upload.bbox, upload.crs))
       } catch (error) {
-        failed.push({ file, message: describeError(error) })
+        failed.push({ file: file.name, message: describeError(error) })
       }
     }
 
@@ -103,22 +104,64 @@ export class MapService {
     return { workspace: MAP_WORKSPACE, layers, failed }
   }
 
+  /** 删除一个已发布的图层（删掉对应 coveragestore，连同其 Coverage 与图层；已不存在按幂等成功） */
+  async deleteLayer(name: string): Promise<{ name: string }> {
+    const store = typeof name === 'string' ? name.trim() : ''
+    if (!/^[a-zA-Z0-9_]+$/.test(store)) {
+      throw new ApiException(400, 'BAD_REQUEST', '非法的图层名')
+    }
+    let response: Response
+    try {
+      response = await this.gisFetch(`/geoserver/rest/workspaces/${MAP_WORKSPACE}/coveragestores/${store}?recurse=true`, {
+        method: 'DELETE',
+      })
+    } catch (error) {
+      throw new ApiException(503, 'GIS_UNAVAILABLE', `GIS 引擎不可用：${describeError(error)}`)
+    }
+    // 404：存储已经不存在 —— 视为已删除
+    if (!response.ok && response.status !== 404) {
+      throw new ApiException(502, 'DELETE_FAILED', `删除图层失败（HTTP ${response.status}）：${await readErrorBody(response)}`)
+    }
+    return { name: store }
+  }
+
   // ---------------------------------------------------------------- 内部工具
 
-  private assertDirectory(dir: unknown): string {
-    if (typeof dir !== 'string' || !dir.trim()) {
-      throw new ApiException(400, 'BAD_REQUEST', '请先选择 GeoTIFF 所在目录')
+  /** 校验一组文件路径：必须是存在的 .tif/.tiff 普通文件；不合格的进 failed，不拖累其它文件 */
+  private inspectFiles(files: unknown): { valid: PickedFile[]; failed: PublishResult['failed'] } {
+    if (!Array.isArray(files) || files.length === 0) {
+      throw new ApiException(400, 'BAD_REQUEST', '请求体需要 { files: ["<GeoTIFF 绝对路径>", ...] }')
     }
-    const directory = dir.trim()
-    let stat: ReturnType<typeof statSync> | null = null
-    try {
-      stat = statSync(directory)
-    } catch {
-      stat = null
+    const valid: PickedFile[] = []
+    const failed: PublishResult['failed'] = []
+    for (const item of files) {
+      if (typeof item !== 'string' || !item.trim()) {
+        failed.push({ file: String(item), message: '路径为空' })
+        continue
+      }
+      const target = item.trim()
+      const fileName = path.basename(target)
+      if (!/\.tiff?$/i.test(fileName)) {
+        failed.push({ file: target, message: '不是 .tif / .tiff 文件' })
+        continue
+      }
+      let stat: ReturnType<typeof statSync> | null = null
+      try {
+        stat = statSync(target)
+      } catch {
+        stat = null
+      }
+      if (!stat) {
+        failed.push({ file: target, message: '文件不存在' })
+        continue
+      }
+      if (!stat.isFile()) {
+        failed.push({ file: target, message: '不是文件' })
+        continue
+      }
+      valid.push({ path: target, name: fileName })
     }
-    if (!stat) throw new ApiException(400, 'DIR_NOT_FOUND', `目录不存在：${directory}`)
-    if (!stat.isDirectory()) throw new ApiException(400, 'NOT_A_DIRECTORY', `不是目录：${directory}`)
-    return directory
+    return { valid, failed }
   }
 
   private async ensureWorkspace(): Promise<void> {
@@ -135,7 +178,7 @@ export class MapService {
     }
   }
 
-  /** 重复发布同一文件：先删旧存储（含 Coverage 与图层），再上传；404 忽略 */
+  /** 重发布同名文件前先删旧存储；404 忽略（存储本来就没有） */
   private async deleteStore(name: string): Promise<void> {
     await this.gisFetch(`/geoserver/rest/workspaces/${MAP_WORKSPACE}/coveragestores/${encodeURIComponent(name)}?recurse=true`, {
       method: 'DELETE',

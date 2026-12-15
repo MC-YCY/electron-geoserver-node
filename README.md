@@ -79,8 +79,8 @@ services/gis/              geoserver-ts 官方 bundle（第三方产物，不参
 
 ## 地图模块（Mars3D + geoserver-ts）
 
-- 入口：业务侧「地图」页（`/business/map`）。左边选本机 GeoTIFF 所在目录并发布，右边是 Mars3D 三维地球（默认天地图影像＋注记底图）。
-- 链路：渲染层 → core `POST /api/v1/map/publish { dir }` → core 调 geoserver-ts REST（工作区 `sabox`，先删旧存储再 `PUT .../file.geotiff`）→ 返回图层 bbox。
+- 入口：业务侧「地图」页（`/business/map`）。左边用原生多选框选本机 GeoTIFF **文件**（.tif/.tiff，可多选累加、可清空）后发布；已发布图层可勾选显隐、定位、删除（删 GIS 里对应存储与图层）。右边是 Mars3D 三维地球（默认天地图影像＋注记底图）。
+- 链路：渲染层 → core `POST /api/v1/map/publish { files: [绝对路径...] }` → core 调 geoserver-ts REST（工作区 `sabox`，先删旧存储再 `PUT .../file.geotiff`）→ 返回图层 bbox；`DELETE /api/v1/map/layers/:name` 删图层（幂等，404 视为已删）。服务端校验扩展名与存在性，坏路径进 `failed` 不拖累其它文件；CORS 必须显式放行 DELETE（@fastify/cors 默认不含）。
 - 画法：按 bbox 向 WMS 要一张 GetMap 图片（EPSG:4326 / PNG / 透明），用 Mars3D `ImageLayer` 贴到矩形范围；不用瓦片化的 WmsLayer（它对 geoserver-ts 要先 GetCapabilities，会拿不到瓦片）。
 - GIS 目前只认 EPSG:4326：非 4326 的 TIF 仍可发布，但图层列表里只标注不叠加。
 - Mars3D 接入：用官方 `vite-plugin-mars3d`（Cesium 走全局脚本 + `CESIUM_BASE_URL`，mars3d ESM import；monorepo 下它的静态拷贝找不到包，Cesium 资源由 vite.config.ts 的 `cesiumAssets` 按绝对路径拷到 `public/assets/mars3d-cesium`）。

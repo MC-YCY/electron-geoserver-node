@@ -42,9 +42,9 @@ export interface DesktopApi {
     retry(): Promise<BootState>
     onStateChange(listener: (state: BootState) => void): () => void
   }
-  /** 地图模块：原生目录选择（返回目录绝对路径；取消为 null） */
+  /** 地图模块：原生多选文件框（选 GeoTIFF 文件；取消为 []） */
   map: {
-    selectTifDir(): Promise<string | null>
+    selectTifFiles(): Promise<string[]>
   }
 }
 
