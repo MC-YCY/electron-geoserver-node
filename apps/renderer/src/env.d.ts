@@ -25,6 +25,8 @@ export interface DesktopApi {
       ports: { server: number; gis: number }
     }>
     openExternal(url: string): Promise<boolean>
+    /** 打开本机绝对路径（目录或文件），成功返回 true */
+    openPath(target: string): Promise<boolean>
     onCloseRequested(listener: () => void): () => void
     closeAction(action: 'tray' | 'quit'): Promise<'tray' | 'quit' | 'cancel'>
   }

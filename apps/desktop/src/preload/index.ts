@@ -14,6 +14,8 @@ const api = {
   app: {
     info: () => ipcRenderer.invoke('app:info'),
     openExternal: (url: string) => ipcRenderer.invoke('app:open-external', url),
+    /** 打开本机绝对路径：目录 → 资源管理器，文件 → 系统默认程序；成功返回 true */
+    openPath: (target: string) => ipcRenderer.invoke('app:open-path', target),
     /** 点了关闭按钮：壳只发通知，具体收进托盘还是退出由渲染层弹确认框决定 */
     onCloseRequested: (listener: () => void) => subscribe<void>('app:close-requested', listener),
     closeAction: (action: 'tray' | 'quit') => ipcRenderer.invoke('app:close-action', action),

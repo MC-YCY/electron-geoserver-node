@@ -411,6 +411,15 @@ function registerIpc(): void {
     return true
   })
 
+  /** 打开本机路径（文件夹 → 资源管理器；文件 → 系统默认程序）。只收绝对路径，相对路径/命令一律拒绝 */
+  ipcMain.handle('app:open-path', async (_event: IpcMainInvokeEvent, target: unknown): Promise<boolean> => {
+    if (typeof target !== 'string') return false
+    const value = target.trim()
+    if (!value || !path.isAbsolute(value)) return false
+    const error = await shell.openPath(value)
+    return error === ''
+  })
+
   /** 地图页「选择 TIF 目录」：原生目录选择框，取消返回 null */
   ipcMain.handle('map:select-tif-dir', async (): Promise<string | null> => {
     const options: Electron.OpenDialogOptions = {
