@@ -14530,9 +14530,10 @@ async function blockToImage(block, options = {}) {
   const useColorMap = bands.length === 1 && (options.colorMap?.length ?? 0) > 0;
   const channels = bands.length === 1 ? useColorMap ? 4 : 2 : Math.min(4, bands.length);
   const output = Buffer.alloc(pixelCount * channels);
+  const displayRgba = bands.length >= 3 && block.dataType === "uint8";
   let min = Infinity;
   let max = -Infinity;
-  if (options.stretch !== false) {
+  if (options.stretch !== false && !displayRgba) {
     for (const band of bands) {
       for (let index = 0; index < pixelCount; index += 1) {
         const value = band[index];
@@ -14550,6 +14551,7 @@ async function blockToImage(block, options = {}) {
   const scale = (value) => {
     if (!Number.isFinite(value)) return 0;
     if (noData !== null && value === noData) return 0;
+    if (displayRgba) return Math.max(0, Math.min(255, Math.round(value)));
     const normalized = (value - min) / (max - min);
     return Math.max(0, Math.min(255, Math.round(normalized * 255)));
   };
@@ -14790,13 +14792,17 @@ var init_coverage_service = __esm({
           }
         }
         const transformed = await this.projection.transform(positions, request.crs, sourceCrs);
+        const targetOrder = (await this.projection.resolveCrs(sourceCrs)).axisOrder;
+        const swapAxes = targetOrder === "north,east";
         const [srcMinX, srcMinY, srcMaxX, srcMaxY] = source.bbox;
         const sourceStepX = (srcMaxX - srcMinX) / source.width;
         const sourceStepY = (srcMaxY - srcMinY) / source.height;
         for (let index = 0; index < transformed.length; index += 1) {
           const point = transformed[index];
           if (!point) continue;
-          const [worldX, worldY] = point;
+          const [first, second] = point;
+          const worldX = swapAxes ? second : first;
+          const worldY = swapAxes ? first : second;
           const pixelX = (worldX - srcMinX) / sourceStepX - 0.5;
           const pixelY = (srcMaxY - worldY) / sourceStepY - 0.5;
           for (let band = 0; band < source.bands.length; band += 1) {
@@ -14812,7 +14818,9 @@ var init_coverage_service = __esm({
           bbox: request.bbox,
           crs: request.crs,
           noData: source.noData,
-          dataType: "float32"
+          // 沿用源的语义类型：插值后的值仍在该类型的值域里（Float32 数组只是载体）。
+          // 硬编码 float32 会让 uint8 RGB 影像在 toImage 里被当作科学数据做拉伸。
+          dataType: source.dataType
         };
       }
     };
@@ -111570,8 +111578,8 @@ var require4 = createRequire5(import.meta.url);
 function resolveVersion() {
   const fromEnv = process.env.GEOSERVER_TS_VERSION?.trim();
   if (fromEnv) return fromEnv;
-  if ("0.48.1") {
-    return "0.48.1";
+  if ("0.48.2") {
+    return "0.48.2";
   }
   return packageVersion() ?? "0.0.0-dev";
 }
@@ -112763,6 +112771,10 @@ function renderMonitoringDashboard(options) {
   }
 
   function renderChart(entries) {
+    // showSkeleton \u4F1A\u628A #chart \u4ECE DOM \u91CC\u6362\u6210\u9AA8\u67B6\u6761\uFF08\u4E24\u6B21\u5237\u65B0\u4E4B\u95F4\u5F15\u7528\u60AC\u7A7A\uFF09\uFF1B
+    // \u6E32\u67D3\u524D\u5148\u628A\u5B83\u88C5\u56DE\u53BB\uFF0C\u5426\u5219\u7B2C\u4E8C\u6B21 render \u5BF9 null.outerHTML \u8D4B\u503C\u76F4\u63A5\u629B\u9519\uFF0C
+    // \u770B\u677F\u4ECE\u6B64\u505C\u5728\u9AA8\u67B6\u5C4F\u4E0A\uFF08"Cannot set properties of null (setting 'outerHTML')"\uFF09\u3002
+    if (!document.getElementById('chart')) clearSkeleton();
     var minutes = BUCKETS[state.window];
     var windowMs = WINDOW_MINUTES[state.window] * 60000;
     var bucketMs = minutes * 60000;
