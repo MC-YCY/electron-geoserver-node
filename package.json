@@ -22,7 +22,7 @@
     "gis:install": "cd services/gis && npm ci --omit=dev",
     "package:win:dir": "pnpm build && electron-builder --win dir --config.directories.output=release/win-dir",
     "package:win:nsis": "pnpm build && electron-builder --win nsis --config.directories.output=release/win-nsis",
-    "package:clean": "node -e \"const fs=require('node:fs');for(const d of ['release','apps/renderer/dist','apps/renderer/public/assets','apps/server/dist','apps/desktop/dist'])fs.rmSync(d,{recursive:true,force:true});console.log('[package:clean] 打包产物已清理：release/、三个 dist/、public/assets')\""
+    "package:clean": "node tools/clean-package.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.6",
