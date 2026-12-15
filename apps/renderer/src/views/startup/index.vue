@@ -120,7 +120,8 @@ onMounted(async () => {
 onUnmounted(() => {
   disposed = true
   if (timer) clearTimeout(timer)
-  runtime.dispose()
+  // 注意：不在这里 dispose 壳状态的订阅 —— 守卫 / App 的运行中掉线兜底都要靠它；
+  // 退订一次后面就收不到 boot 状态了（订阅本身只建一次，进程生命周期内有效）
 })
 </script>
 
