@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { message } from 'ant-design-vue'
 import { DeleteOutlined, FileAddOutlined, ReloadOutlined, RocketOutlined } from '@ant-design/icons-vue'
 import * as mars3d from 'mars3d'
 import 'mars3d/mars3d.css'
@@ -47,8 +48,6 @@ const candidateFiles = (): string[] => (desktopAvailable ? files.value : parseMa
 const canPublish = computed(() => candidateFiles().length > 0)
 const publishing = ref(false)
 const loadingLayers = ref(false)
-const errorMsg = ref('')
-const noticeMsg = ref('')
 const layers = ref<LayerEntry[]>([])
 
 /** WMS 图层实例不进响应式（mars3d 对象内部引用多，代理会拖慢且易出错） */
@@ -161,7 +160,6 @@ function toggleLayer(entry: LayerEntry, show: boolean): void {
 
 async function chooseFiles(): Promise<void> {
   if (!desktopAvailable) return
-  errorMsg.value = ''
   try {
     const picked = await getDesktop().map.selectTifFiles()
     if (picked.length > 0) {
@@ -169,7 +167,7 @@ async function chooseFiles(): Promise<void> {
       files.value = [...new Set([...files.value, ...picked])]
     }
   } catch (error) {
-    errorMsg.value = (error as Error).message
+    message.error((error as Error).message)
   }
 }
 
@@ -181,8 +179,6 @@ function clearFiles(): void {
 /** 删除已发布图层：先删 GIS（失败则不动 UI），成功再从地图与列表移除 */
 async function removeLayer(info: MapLayerInfo): Promise<void> {
   deleting.value = info.layerName
-  errorMsg.value = ''
-  noticeMsg.value = ''
   try {
     await deleteMapLayer(info.name)
     const instance = map.value
@@ -190,24 +186,22 @@ async function removeLayer(info: MapLayerInfo): Promise<void> {
     if (layer && instance) instance.removeLayer(layer, true)
     wmsLayers.delete(info.layerName)
     layers.value = layers.value.filter((entry) => entry.info.layerName !== info.layerName)
-    noticeMsg.value = `已删除图层 ${info.title}`
+    message.success(`已删除图层 ${info.title}`)
   } catch (error) {
-    errorMsg.value = `删除失败：${(error as Error).message}`
+    message.error(`删除失败：${(error as Error).message}`)
   } finally {
     deleting.value = ''
   }
 }
 
 async function publish(): Promise<void> {
-  errorMsg.value = ''
-  noticeMsg.value = ''
   const selected = candidateFiles()
   if (selected.length === 0) {
-    errorMsg.value = '请先选择 .tif / .tiff 文件'
+    message.warning('请先选择 .tif / .tiff 文件')
     return
   }
   if (!map.value) {
-    errorMsg.value = '地图尚未初始化完成，请稍候再试'
+    message.warning('地图尚未初始化完成，请稍候再试')
     return
   }
   publishing.value = true
@@ -225,13 +219,14 @@ async function publish(): Promise<void> {
     if (result.failed.length > 0) {
       parts.push(`${result.failed.length} 个失败：${result.failed[0].file}（${result.failed[0].message}）`)
     }
-    noticeMsg.value = parts.join('；')
-    // 成功的从待发布选择里移除；失败的保留下来方便重试
+    // 有失败项用 warning，否则 success；成功的从待发布选择里移除、失败项保留方便重试
+    if (result.failed.length > 0) message.warning(parts.join('；'))
+    else message.success(parts.join('；'))
     const failedNames = new Set(result.failed.map((item) => baseName(item.file)))
     if (desktopAvailable) files.value = files.value.filter((file) => failedNames.has(baseName(file)))
     else manualPaths.value = ''
   } catch (error) {
-    errorMsg.value = (error as Error).message
+    message.error((error as Error).message)
   } finally {
     publishing.value = false
   }
@@ -257,7 +252,7 @@ onMounted(async () => {
   try {
     initMap()
   } catch (error) {
-    errorMsg.value = `地图初始化失败：${(error as Error).message}`
+    message.error(`地图初始化失败：${(error as Error).message}`)
     return
   }
   void loadLayers()
@@ -311,8 +306,6 @@ onBeforeUnmount(() => {
               <li v-for="file in files" :key="file" :title="file">{{ baseName(file) }}</li>
             </ul>
           </div>
-          <a-alert v-if="errorMsg" type="error" show-icon :message="errorMsg" />
-          <a-alert v-else-if="noticeMsg" type="success" show-icon :message="noticeMsg" />
         </section>
 
         <section class="block">
