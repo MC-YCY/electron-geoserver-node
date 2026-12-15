@@ -14782,33 +14782,50 @@ var init_coverage_service = __esm({
         const width = request.width;
         const height = request.height;
         const outputBands = source.bands.map(() => new Float32Array(width * height));
-        const positions = new Array(width * height);
         const [minX, minY, maxX, maxY] = request.bbox;
-        const stepX = (maxX - minX) / width;
-        const stepY = (maxY - minY) / height;
-        for (let row = 0; row < height; row += 1) {
-          for (let column = 0; column < width; column += 1) {
-            positions[row * width + column] = [minX + (column + 0.5) * stepX, minY + (maxY - minY) - (row + 0.5) * stepY];
+        const WARP_GRID = 33;
+        const gridPositions = [];
+        for (let gridRow = 0; gridRow < WARP_GRID; gridRow += 1) {
+          const northRatio = gridRow / (WARP_GRID - 1);
+          for (let gridColumn = 0; gridColumn < WARP_GRID; gridColumn += 1) {
+            const eastRatio = gridColumn / (WARP_GRID - 1);
+            gridPositions.push([minX + eastRatio * (maxX - minX), maxY - northRatio * (maxY - minY)]);
           }
         }
-        const transformed = await this.projection.transform(positions, request.crs, sourceCrs);
+        const transformed = await this.projection.transform(gridPositions, request.crs, sourceCrs);
         const targetOrder = (await this.projection.resolveCrs(sourceCrs)).axisOrder;
         const swapAxes = targetOrder === "north,east";
+        const gridEast = new Float64Array(WARP_GRID * WARP_GRID);
+        const gridNorth = new Float64Array(WARP_GRID * WARP_GRID);
+        for (let index = 0; index < transformed.length; index += 1) {
+          const [first, second] = transformed[index];
+          gridEast[index] = swapAxes ? second : first;
+          gridNorth[index] = swapAxes ? first : second;
+        }
         const [srcMinX, srcMinY, srcMaxX, srcMaxY] = source.bbox;
         const sourceStepX = (srcMaxX - srcMinX) / source.width;
         const sourceStepY = (srcMaxY - srcMinY) / source.height;
-        for (let index = 0; index < transformed.length; index += 1) {
-          const point = transformed[index];
-          if (!point) continue;
-          const [first, second] = point;
-          const worldX = swapAxes ? second : first;
-          const worldY = swapAxes ? first : second;
-          const pixelX = (worldX - srcMinX) / sourceStepX - 0.5;
-          const pixelY = (srcMaxY - worldY) / sourceStepY - 0.5;
-          for (let band = 0; band < source.bands.length; band += 1) {
-            const data = source.bands[band];
-            const value = sampleBilinear(data, source.width, source.height, pixelX, pixelY, source.noData ?? null, request.resampling);
-            outputBands[band][index] = value;
+        let outIndex = 0;
+        for (let row = 0; row < height; row += 1) {
+          const gridY = (row + 0.5) / height * (WARP_GRID - 1);
+          const gridRow = Math.min(WARP_GRID - 2, Math.floor(gridY));
+          const rowRatio = Math.min(1, Math.max(0, gridY - gridRow));
+          for (let column = 0; column < width; column += 1, outIndex += 1) {
+            const gridX = (column + 0.5) / width * (WARP_GRID - 1);
+            const gridColumn = Math.min(WARP_GRID - 2, Math.floor(gridX));
+            const columnRatio = Math.min(1, Math.max(0, gridX - gridColumn));
+            const base = gridRow * WARP_GRID + gridColumn;
+            const r0 = 1 - columnRatio;
+            const r1 = columnRatio;
+            const east = (gridEast[base] * r0 + gridEast[base + 1] * r1) * (1 - rowRatio) + (gridEast[base + WARP_GRID] * r0 + gridEast[base + WARP_GRID + 1] * r1) * rowRatio;
+            const north = (gridNorth[base] * r0 + gridNorth[base + 1] * r1) * (1 - rowRatio) + (gridNorth[base + WARP_GRID] * r0 + gridNorth[base + WARP_GRID + 1] * r1) * rowRatio;
+            const pixelX = (east - srcMinX) / sourceStepX - 0.5;
+            const pixelY = (srcMaxY - north) / sourceStepY - 0.5;
+            for (let band = 0; band < source.bands.length; band += 1) {
+              const data = source.bands[band];
+              const value = sampleBilinear(data, source.width, source.height, pixelX, pixelY, source.noData ?? null, request.resampling);
+              outputBands[band][outIndex] = value;
+            }
           }
         }
         return {
@@ -109290,16 +109307,22 @@ var RestApi = class {
     const spec = payload.coverage ?? payload;
     const name2 = String(spec.name ?? "");
     if (!name2) throw validationError("coverage.name is required.", "name");
-    const nativeName = spec.nativeName !== void 0 ? String(spec.nativeName) : await this.probeCoverageNativeName(workspace, store, name2);
+    const probed = spec.nativeName !== void 0 ? void 0 : await this.probeCoverageResource(workspace, store, name2);
+    const nativeName = spec.nativeName !== void 0 ? String(spec.nativeName) : probed?.nativeName;
     const coverage = await this.catalog.createCoverage(
       {
         workspace,
         store,
         name: name2,
         ...nativeName ? { nativeName } : {},
-        ...spec.title ? { title: String(spec.title) } : {},
-        ...spec.srs ? { srs: String(spec.srs) } : {},
+        ...spec.srs ? { srs: String(spec.srs) } : probed?.crs ? { srs: probed.crs } : {},
         ...spec.latLonBoundingBox ? { latLonBoundingBox: this.parseBBoxJson(spec.latLonBoundingBox) } : {},
+        // 探测的 bbox 在源 CRS 下：地理 CRS（4326 族）里它就是经纬度包络，直接落两个
+        // 字段；投影 CRS 的经纬度包络需要重投影，这里不猜（native 包络仍然正确）。
+        ...!spec.latLonBoundingBox && probed?.bbox ? {
+          nativeBoundingBox: probed.bbox,
+          ...probed.crs && /^(EPSG:4326|CRS:84|URN:OGC:DEF:CRS:EPSG::4326)$/i.test(probed.crs) ? { latLonBoundingBox: probed.bbox } : {}
+        } : {},
         ...spec.metadata ? { metadata: parseMetadata(spec.metadata) } : {}
       },
       { actor: context.principal.name }
@@ -109307,14 +109330,14 @@ var RestApi = class {
     return this.created(`${this.baseUrl()}/rest/workspaces/${workspace}/coveragestores/${store}/coverages/${coverage.name}.json`);
   }
   /**
-   * 探测栅格存储里与 `name` 对应的真实资源名（GeoTIFF 的文件名、NetCDF 的变量名）。
+   * 探测栅格存储里与 `name` 对应的真实资源（GeoTIFF 的文件名、NetCDF 的变量名）。
    *
    * 匹配顺序：精确匹配 → 归一化匹配（抹掉 `-/ _` 与大小写差异，`henan_demo` 能对上
    * `henan-demo`）→ 存储里只有一条资源时直接采用（GeoTIFF 一个文件一个 coverage 的
    * 常态）。多资源且完全对不上号时抛 400 并列出可选值。探测本身失败（存储暂不可达、
    * provider 不支持列举）则返回 undefined，保持"不探测也能创建"的旧行为。
    */
-  async probeCoverageNativeName(workspace, storeName, name2) {
+  async probeCoverageResource(workspace, storeName, name2) {
     if (!this.rasterProviders) return void 0;
     let store;
     try {
@@ -109332,12 +109355,12 @@ var RestApi = class {
       );
       if (resources.length === 0) return void 0;
       const exact = resources.find((resource) => resource.nativeName === name2 || resource.name === name2);
-      if (exact) return exact.nativeName;
+      if (exact) return exact;
       const normalize2 = (value) => value.toLowerCase().replace(/[-_\s]/g, "");
       const target = normalize2(name2);
       const loose = resources.find((resource) => normalize2(resource.nativeName) === target);
-      if (loose) return loose.nativeName;
-      if (resources.length === 1) return resources[0].nativeName;
+      if (loose) return loose;
+      if (resources.length === 1) return resources[0];
       throw validationError(
         `Coverage name '${name2}' does not match any resource in store '${storeName}'. Available: ${resources.map((resource) => resource.nativeName).join(", ")}.`,
         "name"
@@ -111578,8 +111601,8 @@ var require4 = createRequire5(import.meta.url);
 function resolveVersion() {
   const fromEnv = process.env.GEOSERVER_TS_VERSION?.trim();
   if (fromEnv) return fromEnv;
-  if ("0.48.2") {
-    return "0.48.2";
+  if ("0.48.3") {
+    return "0.48.3";
   }
   return packageVersion() ?? "0.0.0-dev";
 }
