@@ -5,19 +5,19 @@ import {
   CheckCircleFilled,
   CloseCircleFilled,
   LoadingOutlined,
-  MinusCircleFilled,
   ReloadOutlined,
 } from '@ant-design/icons-vue'
 import BrandMark from '@/styles/icon-svg/BrandMark.vue'
-import { ensureServerReady, retryBoot } from '@/api/runtime'
+import { retryBoot, waitAllReady } from '@/api/runtime'
 import { desktopAvailable } from '@/api/desktop'
 import { useRuntimeStore } from '@/stores/runtime'
 
 /**
- * 启动页：服务端就绪前唯一可进的页面。
+ * 启动页：**所有服务就绪之前**唯一可进的页面。
  *
- * 两件事：① 把壳推来的进度显示出来；② 自己轮询业务接口，就绪后自动跳回原目标。
- * 自己轮询而不只信壳的状态，是为了兜住"壳以为好了、其实路由还没挂"的窗口期。
+ * 两件事：① 把壳推来的进度显示出来；② 自己轮询两个服务的真实接口，
+ * 服务端与 GIS 都可用后才自动跳回原目标（任一个没完成就留在本页）。
+ * 自己轮询而不只信壳的状态，是为了兜住"壳以为好了、其实比配置晚就绪"的窗口期。
  */
 const route = useRoute()
 const router = useRouter()
@@ -25,50 +25,68 @@ const runtime = useRuntimeStore()
 
 const waiting = ref(true)
 const failed = ref(false)
+/** 本地真实探测结果：比壳推来的状态更可靠，作为步骤点亮的依据 */
+const serverOk = ref(false)
+const gisOk = ref(false)
 
 const target = computed(() => {
   const to = route.query.to
   return typeof to === 'string' && to.startsWith('/') ? to : '/business/tasks'
 })
 
-type Step = 'waiting' | 'ok' | 'fail' | 'skip'
+type Step = 'waiting' | 'ok' | 'fail'
 
 const serverStep = computed<Step>(() => {
-  if (runtime.boot?.server === 'ready') return 'ok'
-  if (runtime.boot?.server === 'failed' || failed.value) return 'fail'
+  if (serverOk.value) return 'ok'
+  if (failed.value || runtime.boot?.server === 'failed') return 'fail'
   return 'waiting'
 })
 
 const gisStep = computed<Step>(() => {
-  switch (runtime.boot?.gis) {
-    case 'ready':
-      return 'ok'
-    case 'failed':
-      return 'fail'
-    case 'missing':
-      return 'skip'
-    default:
-      return 'waiting'
-  }
+  if (gisOk.value) return 'ok'
+  // 产物缺失（services/gis 没放）永远不可能就绪，直接标失败，不用等到超时
+  if (failed.value || runtime.boot?.gis === 'failed' || runtime.boot?.gis === 'missing') return 'fail'
+  return 'waiting'
+})
+
+const allReady = computed(() => serverOk.value && gisOk.value)
+
+const percent = computed(() => {
+  if (allReady.value) return 100
+  return (serverOk.value ? 50 : 0) + (gisOk.value ? 50 : 0) || 30
 })
 
 const headline = computed(() => {
-  if (serverStep.value === 'ok') return '即将进入'
-  if (serverStep.value === 'fail') return '服务端未就绪'
+  if (allReady.value) return '即将进入'
+  if (serverStep.value === 'fail' || gisStep.value === 'fail') return '服务未就绪'
   return '正在启动'
 })
 
 const subline = computed(() => {
-  if (serverStep.value === 'ok') return '服务端已响应，正在进入业务程序'
-  if (serverStep.value === 'fail') return runtime.boot?.message ?? '等待超时'
-  return runtime.message
+  if (allReady.value) return '服务端与 GIS 均已就绪，正在进入业务程序'
+  if (serverStep.value === 'fail' && runtime.boot?.server === 'failed') return runtime.boot.message
+  if (gisStep.value === 'fail' && runtime.boot?.gis === 'missing') return 'GIS 引擎产物缺失（services/gis 未放置）'
+  if (gisStep.value === 'fail' && runtime.boot?.gis === 'failed') return runtime.boot.message ?? 'GIS 引擎未就绪'
+  if (serverStep.value === 'fail') return runtime.boot?.message ?? '服务端未就绪'
+  if (failed.value) return '等待超时：服务仍未全部就绪'
+  if (!serverOk.value && !gisOk.value) return runtime.message
+  if (!serverOk.value) return '服务端启动中，等待就绪…'
+  return 'GIS 引擎启动中，等待就绪…'
 })
 
 let disposed = false
 let timer: ReturnType<typeof setTimeout> | null = null
 
 async function enterWhenReady(): Promise<void> {
-  const ok = await ensureServerReady(30_000)
+  const ok = await waitAllReady({
+    totalMs: 120_000,
+    intervalMs: 400,
+    onTick: (snapshot) => {
+      serverOk.value = snapshot.server
+      gisOk.value = snapshot.gis
+    },
+    abort: () => disposed || runtime.boot?.gis === 'missing',
+  })
   if (disposed) return
   if (ok) {
     waiting.value = false
@@ -87,6 +105,8 @@ function schedule(): void {
 async function retry(): Promise<void> {
   failed.value = true
   waiting.value = true
+  serverOk.value = false
+  gisOk.value = false
   await retryBoot()
   failed.value = false
   await enterWhenReady()
@@ -130,32 +150,36 @@ onUnmounted(() => {
           <span class="step-icon">
             <CheckCircleFilled v-if="gisStep === 'ok'" />
             <CloseCircleFilled v-else-if="gisStep === 'fail'" />
-            <MinusCircleFilled v-else-if="gisStep === 'skip'" />
             <LoadingOutlined v-else spin />
           </span>
           <span class="step-text">GIS 引擎</span>
-          <span class="step-meta mono">127.0.0.1:18082 · 不阻塞进入</span>
+          <span class="step-meta mono">127.0.0.1:18082</span>
         </div>
       </div>
 
       <a-progress
-        :percent="serverStep === 'ok' ? 100 : 60"
-        :status="serverStep === 'fail' ? 'exception' : 'active'"
+        :percent="percent"
+        :status="allReady ? 'success' : serverStep === 'fail' || gisStep === 'fail' ? 'exception' : 'active'"
         :show-info="false"
         size="small"
       />
 
       <footer class="foot">
         <span class="dim small">已等待 {{ runtime.elapsed }}s</span>
-        <a-button v-if="serverStep === 'fail'" size="small" type="primary" @click="retry">
+        <a-button
+          v-if="serverStep === 'fail' || gisStep === 'fail'"
+          size="small"
+          type="primary"
+          @click="retry"
+        >
           <template #icon><ReloadOutlined /></template>
           重试
         </a-button>
-        <span v-else class="dim small">服务端就绪后自动进入</span>
+        <span v-else class="dim small">所有服务就绪后自动进入</span>
       </footer>
 
-      <p v-if="serverStep === 'fail'" class="hint">
-        可检查：<code>pnpm build:apps</code> 是否已执行、19000 是否被占用、终端里 server 的报错。
+      <p v-if="serverStep === 'fail' || gisStep === 'fail'" class="hint">
+        可检查：<code>pnpm build:apps</code> 是否已执行、19000 / 18082 是否被占用、终端里 server 与 GIS 的报错。
       </p>
     </div>
   </main>
@@ -244,9 +268,6 @@ onUnmounted(() => {
   }
   &.is-waiting .step-icon {
     color: var(--status-info);
-  }
-  &.is-skip .step-icon {
-    color: var(--status-muted);
   }
 }
 

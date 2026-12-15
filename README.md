@@ -26,7 +26,7 @@ pnpm dev             # 起 Vite + Electron（壳会自动拉起 server 与 gis�
 首页三张卡分别验证：**桌面壳**（IPC 可用）、**服务端**（`/api/v1/hello`）、**GIS**（`127.0.0.1:18082/health`，独立服务直连）。
 哪张红就说明哪一环没起来；GIS 显示"不可用"通常是产物没放或 18082 被占。
 
-### 启动门：服务端就绪后才进业务页
+### 启动门：所有服务就绪后才进业务页
 
 打开应用先落在**启动页**，业务页进来时不会再出现请求失败。三层保证：
 
@@ -34,7 +34,7 @@ pnpm dev             # 起 Vite + Electron（壳会自动拉起 server 与 gis�
 2. 路由守卫对**所有业务路由**做真实探活（不是"端口通"），不过就跳 `/startup?to=<原目标>`；
 3. 启动页自己轮询，就绪后自动 `replace` 回原目标；失败可点「重试」。
 
-GIS 就绪**不阻塞**进入（只影响能否用地图），状态单独展示。新增页面不用写守卫，默认已被保护。
+服务端与 GIS **都就绪**才放行；任一个未就绪就停在启动页（显示每一步进度与重试）。新增页面不用写守卫，默认已被保护。
 
 ---
 
@@ -48,7 +48,7 @@ apps/
   renderer/                Vue 3 + Ant Design Vue（Vite）
     src/views/business/    三个示意页：任务列表 / 数据看板 / 表单示例
     src/views/service/     服务概览（壳 + 服务端 + GIS 探活）
-    src/views/startup/     启动页（服务端就绪后自动进入）
+    src/views/startup/     启动页（两个服务都就绪后自动进入）
     src/layouts/           BusinessLayout / ServiceLayout（侧栏 + 内容）
     src/api/health.ts      探活：core 与 GIS 各自直连（两个独立服务）
     src/styles/            设计 token / 主题 / AntD 覆写（**原样保留**）

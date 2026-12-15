@@ -57,7 +57,7 @@ sa-box/
 │  │     ├─ views/service/   服务概览：三张探活卡（壳 / 服务端 / GIS）
 │  │     ├─ layouts/         BusinessLayout / ServiceLayout
 │  │     ├─ config/navigation.ts  两套侧栏菜单
-│  │     ├─ api/runtime.ts   ensureServerReady / retryBoot（真实请求判定）
+│  │     ├─ api/runtime.ts   waitAllReady / retryBoot（两服务真实请求判定）
 │  │     ├─ api/health.ts    探活：core 与 GIS 各自独立直连
 │  │     ├─ api/desktop.ts   唯一访问 IPC 的入口
 │  │     ├─ components/      TitleBar / StatusDot（原有组件）
@@ -105,7 +105,7 @@ Electron 主进程
 要点：
 
 1. **壳只做三件事**：开窗、拉两个子进程、退出时按 PID 收子进程。不做状态机。
-2. **服务端就绪后才放行业务页**（本节下方 §3.1 详述）：业务页因此不会在服务未起时发请求。
+2. **所有服务就绪后才放行业务页**（本节下方 §3.1 详述）：业务页因此不会在服务未起时发请求。
 3. **端口固定** 19000 / 18082，模板文档里写死；被占用时启动页会如实报失败原因。
 4. `services/gis` 默认 `127.0.0.1` 监听：其默认 `http.host` 是 `0.0.0.0`，壳启动时用 env 覆盖。
 
@@ -116,12 +116,13 @@ Electron 主进程
 | 层 | 做法 | 失败表现 |
 |---|---|---|
 | 壳 | fork 后轮询 `GET /api/v1/hello`（400ms/次，上限 30s），状态经 IPC 推给渲染层 | 启动页显示"30s 内未就绪"+ 重试按钮 |
-| 路由守卫 | 每个业务路由进入前 `ensureServerReady()`（**真实请求**，不是端口探测） | 重定向到 `/startup?to=<原目标>` |
+| 路由守卫 | 每个业务路由进入前 `waitAllReady()`（**两个服务都真实响应**：`/api/v1/hello` + GIS `/health`，不是端口探测） | 任一个未就绪就重定向到 `/startup?to=<原目标>` |
 | 启动页 | 自己轮询，就绪后 `router.replace(原目标)`；提供重试 | 停在启动页，可重试 |
 
 - 判定用真实业务接口而非端口：**端口通但 Nest 路由没挂好**时同样会被挡住（这正是常被忽略的窗口期）。
 - 默认对全部路由生效（`meta.requiresServer !== false`），新加页面无需记得写守卫。
-- GIS 就绪**不阻塞**进入：它只影响"能不能用地图"，状态单独展示。
+- GIS 也参与准入：服务端与 GIS **都就绪**才放行；GIS 产物缺失（`missing`）或进程退出（`failed`）就留在启动页并显示原因与「重试」，不会提前进入 business。
+- 启动页只认**真实探测**（每 400ms 并发打两个健康接口），壳推来的状态只用于展示进度；超时 120s 后才显示失败。
 
 ### 3.2 打包（dir 与 NSIS 安装包）
 
@@ -212,7 +213,7 @@ GET /api/v1/hello
 
 1. 契约：`apps/server/src/modules/orders/orders.controller.ts` 内用 zod 校验入参。
 2. 数据：需要库时再引入 `better-sqlite3`（Node-API 构建，跨 Electron ABI 免 rebuild）+ `drizzle-orm`，迁移放 `apps/server/drizzle`，启动时 `migrate()`。
-3. 前端：`views/orders/` + `router` 加一条 —— **不用写守卫**，默认要求服务端就绪；样式复用 `styles/tokens.scss`。
+3. 前端：`views/orders/` + `router` 加一条 —— **不用写守卫**，默认要求所有服务就绪；样式复用 `styles/tokens.scss`。
 
 **加一个第三方服务（以某引擎为例）**
 

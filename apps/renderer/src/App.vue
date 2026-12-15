@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import zhCN from 'ant-design-vue/es/locale/zh_CN'
 import TitleBar from '@/components/TitleBar.vue'
@@ -15,6 +15,20 @@ const route = useRoute()
 const router = useRouter()
 const antdTheme = computed(() => buildAntdTheme(theme.isDark))
 
+/**
+ * 三个顶层程序（startup / business / service）之间的切换动效。
+ *
+ * 不用 `<transition mode="out-in">`：实测"守卫把我们重定向到 /startup"这条路径上，
+ * 它会让启动页整块不挂载（只剩标题栏、正文空白）。这里改成给容器交替换动画名，
+ * 只重放 CSS 动画、不碰组件挂载，也就不会出现空白。
+ */
+const program = computed(() => route.path.split('/')[1] || 'business')
+const animTick = ref(0)
+watch(program, () => {
+  animTick.value += 1
+})
+const animClass = computed(() => `program-in-${animTick.value % 2}`)
+
 /** 业务页停留期间服务端挂了：立即退回启动页，避免下一次点击全是连接失败 */
 watch(
   () => runtime.boot?.server,
@@ -29,17 +43,9 @@ watch(
   <a-config-provider :theme="antdTheme" :locale="zhCN">
     <div class="app-shell">
       <TitleBar />
-      <div class="app-viewport">
-        <!--
-          三个顶层路由（startup / business / service）之间做过渡。
-          注意：**不要给 <component> 加 :key** —— 之前加 key 后切程序会出现"只有标题栏、内容不挂载"，
-          不同布局本来就是不同组件，Vue 会自然替换，transition 足够。
-        -->
-        <router-view v-slot="{ Component }">
-          <transition name="program" mode="out-in">
-            <component :is="Component" />
-          </transition>
-        </router-view>
+      <div class="app-viewport" :class="animClass">
+        <!-- 布局由路由表切换，不做额外 key 包装 -->
+        <router-view />
       </div>
       <CloseConfirm />
     </div>
@@ -60,29 +66,42 @@ watch(
   overflow: hidden;
 }
 
-/* 程序级过渡：淡入 + 轻微位移，老版本 handoff 的观感（不做大幅滑动，避免闪烁） */
-.program-enter-active,
-.program-leave-active {
-  transition: opacity 0.18s ease, transform 0.18s ease;
+/* 同一组关键帧定义两份：切换 animation-name 才会重放动画（单份同名不会重播） */
+.program-in-0 {
+  animation: program-in-a 0.18s ease;
 }
 
-.program-enter-from {
-  opacity: 0;
-  transform: translateX(12px);
+.program-in-1 {
+  animation: program-in-b 0.18s ease;
 }
 
-.program-leave-to {
-  opacity: 0;
-  transform: translateX(-8px);
-}
-
-/* 减少动效偏好：只保留极短的淡入淡出 */
-@media (prefers-reduced-motion: reduce) {
-  .program-enter-active,
-  .program-leave-active {
-    transition-duration: 0.08s;
+@keyframes program-in-a {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
+@keyframes program-in-b {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 
+/* 减少动效偏好：只保留极短的淡入 */
+@media (prefers-reduced-motion: reduce) {
+  .program-in-0,
+  .program-in-1 {
+    animation-duration: 0.08s;
+  }
+}
 </style>

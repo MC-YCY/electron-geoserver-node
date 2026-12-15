@@ -42,6 +42,8 @@ export interface BootState {
 
 const children: ChildProcess[] = []
 let mainWindow: BrowserWindow | null = null
+let gisChild: ChildProcess | null = null
+let gisWatching = false
 let tray: Tray | null = null
 /** 区分"关闭窗口"（收进托盘）与"退出程序"：只有后者允许真正销毁窗口 */
 let isQuitting = false
@@ -119,6 +121,11 @@ function startChild(
     if (name === 'server' && bootState.server !== 'failed') {
       updateBoot({ server: 'failed', message: '服务端已退出，请重试' })
     }
+    // GIS 同理：进程没了就不可能就绪，别让启动页一直转圈等到超时
+    if (name === 'gis') {
+      gisChild = null
+      if (bootState.gis !== 'failed') updateBoot({ gis: 'failed', message: 'GIS 已退出，请重试' })
+    }
   })
   child.on('error', (error) => {
     console.error(`[shell] ${name} 启动失败`, error)
@@ -167,6 +174,11 @@ function startServices(): void {
   })
   if (!server) updateBoot({ server: 'failed', message: '服务端产物缺失（请先 pnpm build:apps）' })
 
+  spawnGis()
+}
+
+/** 启动 GIS 子进程；重试时若 GIS 已退出，也走这里重新拉起 */
+function spawnGis(): void {
   // geoserver-ts 默认监听 0.0.0.0，必须显式收敛到回环
   const gisPath = gisEntry()
   const gis = startChild(
@@ -183,6 +195,7 @@ function startServices(): void {
     // 否则 /geoserver/web 只会返回"管理界面尚未构建"。
     path.dirname(gisPath),
   )
+  gisChild = gis
   if (!gis) updateBoot({ gis: 'missing' })
 }
 
@@ -219,19 +232,25 @@ async function waitForServer(): Promise<boolean> {
   return false
 }
 
-/** GIS 就绪只影响"能不能用地图"，不阻塞业务页：后台探测，结果推给渲染层 */
+/** 后台探测 GIS 就绪并推给渲染层。可重复调用（已有轮询在跑时忽略） */
 function watchGis(): void {
+  if (gisWatching || bootState.gis === 'missing' || bootState.gis === 'ready') return
+  gisWatching = true
   void (async () => {
-    const deadline = Date.now() + SERVER_READY_TIMEOUT_MS
-    while (Date.now() < deadline) {
-      if (bootState.gis === 'missing') return
-      if (await probe(`http://127.0.0.1:${GIS_PORT}/health`)) {
-        updateBoot({ gis: 'ready' })
-        return
+    try {
+      const deadline = Date.now() + SERVER_READY_TIMEOUT_MS
+      while (Date.now() < deadline) {
+        if (bootState.gis === 'missing') return
+        if (await probe(`http://127.0.0.1:${GIS_PORT}/health`)) {
+          updateBoot({ gis: 'ready' })
+          return
+        }
+        await new Promise((resolve) => setTimeout(resolve, 800))
       }
-      await new Promise((resolve) => setTimeout(resolve, 800))
+      updateBoot({ gis: 'failed' })
+    } finally {
+      gisWatching = false
     }
-    updateBoot({ gis: 'failed' })
   })()
 }
 
@@ -405,6 +424,12 @@ function registerIpc(): void {
     bootStartedAt = Date.now()
     if (children.length === 0) startServices()
     await waitForServer()
+    // GIS 也要一并重试：进程没了就重新拉起，还活着就重新探一轮，别停在旧的 failed 状态
+    if (bootState.gis === 'failed') {
+      updateBoot({ gis: 'starting' })
+      if (!gisChild) spawnGis()
+    }
+    watchGis()
     return bootState
   })
 }

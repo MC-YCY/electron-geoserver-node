@@ -7,7 +7,7 @@ Thumbs.db
 *.tsbuildinfo
 userdata/
 .env.local
-
+.workbuddy
 # 构建产物：只忽略三个 app 自己的 dist（GIS 的 dist/web 是随包分发的产物，必须提交）
 /dist/
 /apps/*/dist/
