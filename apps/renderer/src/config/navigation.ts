@@ -1,9 +1,7 @@
 import type { Component } from 'vue'
 import {
   AppstoreOutlined,
-  CloudServerOutlined,
   DashboardOutlined,
-  DeploymentUnitOutlined,
   EnvironmentOutlined,
   FormOutlined,
   UnorderedListOutlined,
@@ -26,8 +24,8 @@ export interface NavGroup {
 /**
  * 导航与布局解耦：新项目替换这里的菜单与对应路由即可，不必改 SideNav / Layout。
  *
- * 两个「程序」泾渭分明：`/business` 放业务，`/service` 放服务状态。
- * 业务侧三个示例页只用于演示布局（表格 / 指标 / 表单），接真实业务时替换掉。
+ * `/business` 放业务（左侧菜单）；`/service` 放服务状态（只有服务概览单页，不设左侧菜单）。
+ * 业务侧示例页只用于演示布局（表格 / 地图 / 指标 / 表单），接真实业务时替换掉。
  */
 export const businessNav: NavGroup[] = [
   {
@@ -40,14 +38,5 @@ export const businessNav: NavGroup[] = [
       { to: '/business/dashboard', label: '数据看板', icon: DashboardOutlined },
       { to: '/business/form', label: '表单示例', icon: FormOutlined },
     ],
-  },
-]
-
-export const serviceNav: NavGroup[] = [
-  {
-    key: 'service',
-    label: '服务管理',
-    icon: CloudServerOutlined,
-    items: [{ to: '/service/overview', label: '服务概览', icon: DeploymentUnitOutlined }],
   },
 ]

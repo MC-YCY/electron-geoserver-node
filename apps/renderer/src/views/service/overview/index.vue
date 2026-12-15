@@ -43,17 +43,6 @@ const tone = (state: ProbeResult['state']) =>
 const label = (state: ProbeResult['state']) =>
   state === 'ok' ? '可用' : state === 'fail' ? '不可用' : '检测中'
 
-const serverDetail = computed(() => {
-  const body = server.value.body as { message?: string; version?: string; time?: string } | undefined
-  return body?.message ? `${body.message} · v${body.version} · ${body.time}` : (server.value.message ?? '—')
-})
-
-const gisDetail = computed(() => {
-  if (gis.value.state !== 'ok') return gis.value.message ?? '—'
-  const body = gis.value.body as { status?: string; version?: string } | undefined
-  return body ? `status=${body.status ?? 'ok'} · v${body.version ?? '—'}` : '—'
-})
-
 const shellFields = computed<Field[]>(() => [
   { label: '应用版本', value: appInfo.value?.version ?? '—' },
   { label: 'Electron / Node', value: appInfo.value ? `${appInfo.value.electron} / ${appInfo.value.node}` : '—' },
@@ -63,13 +52,11 @@ const shellFields = computed<Field[]>(() => [
 
 const serverFields = computed<Field[]>(() => [
   { label: '检测地址', value: `${SERVER_BASE}/api/v1/hello` },
-  { label: '返回信息', value: serverDetail.value },
   { label: '耗时', value: server.value.ms != null ? `${server.value.ms} ms` : '—' },
 ])
 
 const gisFields = computed<Field[]>(() => [
   { label: '检测地址（独立服务，渲染层直连）', value: `${GIS_BASE}/health` },
-  { label: '返回信息', value: gisDetail.value },
   { label: '耗时', value: gis.value.ms != null ? `${gis.value.ms} ms` : '—' },
 ])
 
@@ -241,8 +228,9 @@ onUnmounted(() => {
 
 <style scoped lang="scss">
 .cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  /* 三张卡上下堆叠：一列，每张占满页面宽度 */
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
 }
 

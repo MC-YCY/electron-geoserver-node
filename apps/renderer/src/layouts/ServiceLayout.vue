@@ -1,11 +1,6 @@
-<script setup lang="ts">
-import SideNav from '@/components/SideNav.vue'
-import { serviceNav } from '@/config/navigation'
-</script>
-
+<!-- 服务管理只有单页（服务概览），不设左侧菜单，内容占满宽度 -->
 <template>
   <div class="app-layout">
-    <SideNav :groups="serviceNav" />
     <main class="app-main">
       <div class="layout-content">
         <router-view v-slot="{ Component }">
