@@ -94884,13 +94884,12 @@ var GeoTiffCoverageStoreProvider = class {
     }
     const [srcMinX, srcMinY, srcMaxX, srcMaxY] = metadata.bbox;
     const [minX, minY, maxX, maxY] = request.bbox;
-    const clamp6 = (value, min, max) => Math.min(max, Math.max(min, value));
     const pixelWidth = metadata.width;
     const pixelHeight = metadata.height;
-    const x0 = clamp6((minX - srcMinX) / (srcMaxX - srcMinX) * pixelWidth, 0, pixelWidth);
-    const x1 = clamp6((maxX - srcMinX) / (srcMaxX - srcMinX) * pixelWidth, 0, pixelWidth);
-    const y0 = clamp6((srcMaxY - maxY) / (srcMaxY - srcMinY) * pixelHeight, 0, pixelHeight);
-    const y1 = clamp6((srcMaxY - minY) / (srcMaxY - srcMinY) * pixelHeight, 0, pixelHeight);
+    const x0 = Math.max(0, Math.floor((minX - srcMinX) / (srcMaxX - srcMinX) * pixelWidth));
+    const x1 = Math.min(pixelWidth, Math.ceil((maxX - srcMinX) / (srcMaxX - srcMinX) * pixelWidth));
+    const y0 = Math.max(0, Math.floor((srcMaxY - maxY) / (srcMaxY - srcMinY) * pixelHeight));
+    const y1 = Math.min(pixelHeight, Math.ceil((srcMaxY - minY) / (srcMaxY - srcMinY) * pixelHeight));
     if (x1 - x0 <= 0 || y1 - y0 <= 0) {
       throw new PlatformError("Requested window does not intersect the coverage extent.", {
         kind: "validation",
@@ -109283,12 +109282,13 @@ var RestApi = class {
     const spec = payload.coverage ?? payload;
     const name2 = String(spec.name ?? "");
     if (!name2) throw validationError("coverage.name is required.", "name");
+    const nativeName = spec.nativeName !== void 0 ? String(spec.nativeName) : await this.probeCoverageNativeName(workspace, store, name2);
     const coverage = await this.catalog.createCoverage(
       {
         workspace,
         store,
         name: name2,
-        ...spec.nativeName ? { nativeName: String(spec.nativeName) } : {},
+        ...nativeName ? { nativeName } : {},
         ...spec.title ? { title: String(spec.title) } : {},
         ...spec.srs ? { srs: String(spec.srs) } : {},
         ...spec.latLonBoundingBox ? { latLonBoundingBox: this.parseBBoxJson(spec.latLonBoundingBox) } : {},
@@ -109297,6 +109297,46 @@ var RestApi = class {
       { actor: context.principal.name }
     );
     return this.created(`${this.baseUrl()}/rest/workspaces/${workspace}/coveragestores/${store}/coverages/${coverage.name}.json`);
+  }
+  /**
+   * 探测栅格存储里与 `name` 对应的真实资源名（GeoTIFF 的文件名、NetCDF 的变量名）。
+   *
+   * 匹配顺序：精确匹配 → 归一化匹配（抹掉 `-/ _` 与大小写差异，`henan_demo` 能对上
+   * `henan-demo`）→ 存储里只有一条资源时直接采用（GeoTIFF 一个文件一个 coverage 的
+   * 常态）。多资源且完全对不上号时抛 400 并列出可选值。探测本身失败（存储暂不可达、
+   * provider 不支持列举）则返回 undefined，保持"不探测也能创建"的旧行为。
+   */
+  async probeCoverageNativeName(workspace, storeName, name2) {
+    if (!this.rasterProviders) return void 0;
+    let store;
+    try {
+      store = this.catalog.getStore(workspace, storeName);
+    } catch {
+      return void 0;
+    }
+    if (store.type !== "CoverageStore") return void 0;
+    const provider = this.rasterProviders.require(store.provider ?? "geotiff");
+    const connection = await provider.connect({ type: provider.type, parameters: store.connectionParameters, workspace }).catch(() => void 0);
+    if (!connection) return void 0;
+    try {
+      const resources = (await provider.getResources(connection).catch(() => [])).filter(
+        (resource) => resource.type === "Coverage"
+      );
+      if (resources.length === 0) return void 0;
+      const exact = resources.find((resource) => resource.nativeName === name2 || resource.name === name2);
+      if (exact) return exact.nativeName;
+      const normalize2 = (value) => value.toLowerCase().replace(/[-_\s]/g, "");
+      const target = normalize2(name2);
+      const loose = resources.find((resource) => normalize2(resource.nativeName) === target);
+      if (loose) return loose.nativeName;
+      if (resources.length === 1) return resources[0].nativeName;
+      throw validationError(
+        `Coverage name '${name2}' does not match any resource in store '${storeName}'. Available: ${resources.map((resource) => resource.nativeName).join(", ")}.`,
+        "name"
+      );
+    } finally {
+      await connection.close().catch(() => void 0);
+    }
   }
   /** `PUT /rest/workspaces/{ws}/coveragestores/{cs}/coverages/{cov}`：局部更新，metadata 为覆盖语义。 */
   async updateCoverage(workspace, store, name2, context) {
@@ -111530,8 +111570,8 @@ var require4 = createRequire5(import.meta.url);
 function resolveVersion() {
   const fromEnv = process.env.GEOSERVER_TS_VERSION?.trim();
   if (fromEnv) return fromEnv;
-  if ("0.47.0") {
-    return "0.47.0";
+  if ("0.48.1") {
+    return "0.48.1";
   }
   return packageVersion() ?? "0.0.0-dev";
 }
@@ -113246,10 +113286,12 @@ async function createHttpServer(options) {
       reply.code(403).type(MIME.html).send('<!DOCTYPE html><meta charset="utf-8"><title>\u6743\u9650\u4E0D\u8DB3</title><p>\u8FD0\u7EF4\u770B\u677F\u9700\u8981\u7BA1\u7406\u5458\u89D2\u8272\u3002</p>');
       return;
     }
-    const publicBase = publicBaseOf(application);
     reply.header("cache-control", "no-store").type(MIME.html).send(
       renderMonitoringDashboard({
-        endpoint: `${publicBase}/geoserver/rest/monitoring/requests`,
+        // 同源相对路径：页面无论从哪个 host/代理访问，fetch 都打回当前源。
+        // 之前拼 publicBase，publicUrl 配置成浏览器不可达的地址时整个看板
+        // 会直接 "Failed to fetch"（fetch 的网络层错误，比 HTTP 错误更隐蔽）。
+        endpoint: "/geoserver/rest/monitoring/requests",
         version: application.platform.info.version,
         environment: application.platform.info.environment,
         instanceId: application.platform.info.instanceId,
