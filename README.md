@@ -16,12 +16,14 @@ Electron 主进程
 
 ```bash
 pnpm install
-pnpm gis:install     # 给 GIS sidecar 装 sharp（约 20MB，只需一次）
+pnpm gis:install     # 给 GIS sidecar 装 sharp（约 20MB，只需一次；仓库里已带可用的 services/gis 产物）
 pnpm dev             # 起 Vite + Electron（壳会自动拉起 server 与 gis）
 ```
 
 > `pnpm dev` 依赖 `concurrently` + `wait-on`：等 5173 就绪后再启 Electron。
 > 想分开调：两个终端分别跑 `pnpm dev:renderer` 与 `pnpm dev:shell`。
+>
+> 更新 GIS 引擎（geoserver-ts）：跑 `pnpm gis:sync` 即可 —— 默认从 geoserver-node 的 gitee 远程**浅克隆最新代码自动构建**并覆盖 `services/gis`（同伴无需本地克隆 geoserver-node）；本机有源码时 `pnpm gis:sync --source ../geoserver-node` 更快；`--ref <分支|标签>` 指定版本，`--no-verify` 跳过冒烟。详见 `services/gis/README.md`。
 
 首页三张卡分别验证：**桌面壳**（IPC 可用）、**服务端**（`/api/v1/hello`）、**GIS**（`127.0.0.1:18082/health`，独立服务直连）。
 哪张红就说明哪一环没起来；GIS 显示"不可用"通常是产物没放或 18082 被占。
@@ -72,6 +74,7 @@ services/gis/              geoserver-ts 官方 bundle（第三方产物，不参
 | `pnpm typecheck` | 三个 `tsc/vue-tsc --noEmit` |
 | `pnpm test` | vitest（模板默认无测试，`passWithNoTests`） |
 | `pnpm gis:install` | 给 `services/gis` 安装 sharp |
+| `pnpm gis:sync` | 重新构建并同步 `services/gis`：默认从 gitee 远程浅克隆 geoserver-node（或 `--source <本地目录/git 地址>`、`--ref <分支|标签>`）；自动 bundle + web:build、版本校验、写 `VERSION`、缺 sharp 自动装、随机端口冒烟，`--no-verify` 跳过冒烟 |
 | `pnpm package:win:dir` | 输出未封装目录 `release/win-dir/win-unpacked`（调试用） |
 | `pnpm package:win:nsis` | 输出 NSIS 安装包 `release/win-nsis/SA Box-<版本>-Setup.exe`（约 55s / 126 MB，含开始菜单+桌面快捷方式与卸载器） |
 

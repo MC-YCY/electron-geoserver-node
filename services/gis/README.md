@@ -21,17 +21,31 @@ GeoServer TypeScript Edition 的官方 bundle 产物，由桌面壳作为独立 
 
 ## 更新产物
 
-```bash
-# 在 geoserver-node 仓库
-pnpm bundle        # → dist/server.mjs、dist/optional.txt
-pnpm web:build     # → dist/web（管理界面 SPA）
+在 electron-geoserver-node 仓库里一条命令（不需要本地克隆 geoserver-node）：
 
-# 回到本项目
-cp <geoserver-node>/dist/server.mjs   services/gis/server.mjs
-cp <geoserver-node>/dist/optional.txt services/gis/optional.txt
-rm -rf services/gis/dist/web && cp -r <geoserver-node>/dist/web services/gis/dist/web
-# 更新 VERSION 里的版本 + git 短哈希
+```bash
+pnpm gis:sync                              # 默认从 gitee 远程浅克隆最新 master 构建（同伴直接跑这条）
+pnpm gis:sync --source ../geoserver-node   # 本机已有 geoserver-node 源码时更快
+pnpm gis:sync --source <git 地址> --ref <分支|标签>
+pnpm gis:sync --no-verify                  # 跳过冒烟验证
 ```
+
+脚本（`scripts/sync-gis.mjs`）流程：取源（本地目录或临时浅克隆）→ `pnpm install --frozen-lockfile` → `pnpm bundle` + `pnpm web:build`
+→ **校验 bundle 内嵌版本 == package.json 版本**（防陈旧 dist）→ 覆盖 `server.mjs` / `optional.txt` / `dist/web` 并写 `VERSION`
+→ 缺 sharp 时自动 `npm ci --omit=dev` → 随机空闲端口 + 临时 dataDir 起实例冒烟（`/health` 版本 + `/geoserver/web` 200）→ 清理临时目录。
+本地目录带未提交改动时照常构建（方便联调 WIP），`VERSION` 会标记 `-dirty` 并在日志提醒。
+
+> 手工等价步骤（脚本不可用时）：
+> ```bash
+> # geoserver-node 仓库
+> pnpm bundle        # → dist/server.mjs、dist/optional.txt
+> pnpm web:build     # → dist/web（管理界面 SPA）
+> # 回到本仓库
+> cp <geoserver-node>/dist/server.mjs   services/gis/server.mjs
+> cp <geoserver-node>/dist/optional.txt services/gis/optional.txt
+> rm -rf services/gis/dist/web && cp -r <geoserver-node>/dist/web services/gis/dist/web
+> # 更新 VERSION 里的版本 + git 短哈希
+> ```
 
 > `dist/web` **要提交**（`.gitignore` 里只忽略 `/apps/*/dist` 与本仓库自己的 `/dist`），
 > 否则拉下代码直接 `pnpm dev` 会看到"管理界面尚未构建"。

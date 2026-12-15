@@ -20,6 +20,7 @@
     "start": "electron .",
     "test": "vitest run",
     "gis:install": "cd services/gis && npm ci --omit=dev",
+    "gis:sync": "node scripts/sync-gis.mjs",
     "package:win:dir": "pnpm build && electron-builder --win dir --config.directories.output=release/win-dir",
     "package:win:nsis": "pnpm build && electron-builder --win nsis --config.directories.output=release/win-nsis"
   },
