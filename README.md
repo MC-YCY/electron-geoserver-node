@@ -79,8 +79,8 @@ services/gis/              geoserver-ts 官方 bundle（第三方产物，不参
 | `pnpm test` | vitest（路由守卫等单测） |
 | `pnpm gis:install` | 给 `services/gis` 安装 sharp（`npm ci --omit=dev`，装进被 git 忽略的 `node_modules`） |
 | `pnpm gis:sync` | 重新构建并同步 `services/gis`：默认从 gitee 远程浅克隆 geoserver-node（或 `--source <本地目录/git 地址>`、`--ref <分支|标签>`）；自动 bundle + web:build、版本校验、写 `VERSION`、缺 sharp 自动装、随机端口冒烟，`--no-verify` 跳过冒烟 |
-| `pnpm package:win:dir` | 输出未封装目录 `release/win-dir/win-unpacked`（调试用） |
-| `pnpm package:win:nsis` | 输出 NSIS 安装包 `release/win-nsis/SA Box-<版本>-Setup.exe`（含开始菜单+桌面快捷方式与卸载器） |
+| `pnpm package:win:dir` | 输出未封装目录 `release/win-dir/win-unpacked`（调试用）；打包前会自动结束从 `release/win-dir` 运行的残留进程并清空旧产物，避免 `EBUSY: unlink app.asar`（无需重启电脑） |
+| `pnpm package:win:nsis` | 输出 NSIS 安装包 `release/win-nsis/SA Box-<版本>-Setup.exe`（含开始菜单+桌面快捷方式与卸载器）；同上先清残留进程与 `release/win-nsis` 旧产物 |
 
 ---
 
@@ -113,6 +113,7 @@ services/gis/              geoserver-ts 官方 bundle（第三方产物，不参
 - **构建工具只有 `tsc` 与 `vite`**：编排交给 `concurrently` / `wait-on`；`scripts/` 只放不参与产物的辅助脚本（目前是 `sync-gis.mjs`）。
 - **探活以壳为准**：主进程用真实接口探活两个服务并监听子进程退出，把状态推给渲染层；渲染层只在纯浏览器调试模式（无壳）才直接 `fetch` 兜底。
 - **GIS 默认只监听回环**：geoserver-ts 默认 `0.0.0.0`，壳启动时用 env 覆盖成 `127.0.0.1`。
+- **子进程不许变孤儿**：服务端自己监听 stdin EOF 退出；GIS 经 `apps/desktop/src/main/gis-runner.ts` 这层看门狗拉起（壳被强杀/崩溃时它负责结束 GIS）；正常退出时壳用 `taskkill /T /F` 结束整棵进程树。否则残留的 GIS/服务端会占着端口、锁住 `resources/app.asar` 等安装目录文件（打包会 `EBUSY`）。
 
 ---
 

@@ -10,7 +10,7 @@ import {
   type IpcMainInvokeEvent,
 } from 'electron'
 import { connect } from 'node:net'
-import { fork, type ChildProcess } from 'node:child_process'
+import { fork, spawnSync, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 
@@ -104,6 +104,7 @@ function startChild(
   entry: string,
   env: NodeJS.ProcessEnv,
   cwd?: string,
+  args: string[] = [],
 ): ChildProcess | null {
   if (!existsSync(entry)) {
     console.warn(`[shell] ${name} 产物不存在，已跳过：${entry}`)
@@ -111,7 +112,7 @@ function startChild(
   }
   // stdin 给管道：壳被强杀时管道关闭，服务端据此自行退出，不会留下占着端口的孤儿进程
   // 末位 'ipc' 不能省：fork 依赖它建父子通道，否则直接抛 ERR_CHILD_PROCESS_IPC_REQUIRED
-  const child = fork(entry, [], {
+  const child = fork(entry, args, {
     env: { ...process.env, ...env },
     ...(cwd ? { cwd } : {}),
     stdio: ['pipe', 'inherit', 'inherit', 'ipc'],
@@ -184,9 +185,11 @@ function startServices(): void {
 function spawnGis(): void {
   // geoserver-ts 默认监听 0.0.0.0，必须显式收敛到回环
   const gisPath = gisEntry()
+  // 经 gis-runner（看门狗）拉起 GIS：壳被强杀/崩溃时 runner 会结束 GIS，不留孤儿占端口/锁文件；
+  // cwd 由 runner 设为 gisPath 所在目录（管理界面的 dist/web 按 cwd 解析）
   const gis = startChild(
     'gis',
-    gisPath,
+    path.join(__dirname, 'gis-runner.js'),
     {
       NODE_ENV: 'production',
       GEOSERVER_TS_DEMO: 'false',
@@ -194,9 +197,8 @@ function spawnGis(): void {
       GEOSERVER_TS__HTTP__PORT: String(GIS_PORT),
       GEOSERVER_TS__HTTP__HOST: '127.0.0.1',
     },
-    // cwd 必须是产物自己的目录：管理界面的 `http.webDir`（默认 `dist/web`）按 cwd 解析，
-    // 否则 /geoserver/web 只会返回"管理界面尚未构建"。
-    path.dirname(gisPath),
+    undefined,
+    [gisPath],
   )
   gisChild = gis
   if (!gis) updateBoot({ gis: 'missing' })
@@ -475,9 +477,29 @@ function registerIpc(): void {
   })
 }
 
+/** 结束整棵进程树：Windows 用 taskkill /T /F（GIS 是 runner 的子进程，单杀 runner 不够保险） */
+function killTree(pid: number | undefined): void {
+  if (!pid) return
+  if (process.platform === 'win32') {
+    try {
+      spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true })
+      return
+    } catch {
+      // 退回 process.kill
+    }
+  }
+  try {
+    process.kill(pid)
+  } catch {
+    // 已退出
+  }
+}
+
 function stopServices(): void {
   for (const child of children) {
     if (child.killed || child.exitCode !== null) continue
+    // 同步杀掉整棵树：壳退出前子进程（尤其 GIS）必须真的结束，否则会占着端口/安装目录文件
+    killTree(child.pid)
     try {
       child.kill()
     } catch (error) {
@@ -485,6 +507,7 @@ function stopServices(): void {
     }
   }
   children.length = 0
+  gisChild = null
 }
 
 if (!app) {

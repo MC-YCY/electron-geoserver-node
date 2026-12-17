@@ -21,8 +21,8 @@
     "test": "vitest run",
     "gis:install": "cd services/gis && npm ci --omit=dev",
     "gis:sync": "node scripts/sync-gis.mjs",
-    "package:win:dir": "pnpm build && electron-builder --win dir --config.directories.output=release/win-dir",
-    "package:win:nsis": "pnpm build && electron-builder --win nsis --config.directories.output=release/win-nsis"
+    "package:win:dir": "node scripts/package-win.mjs dir",
+    "package:win:nsis": "node scripts/package-win.mjs nsis"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.6",
