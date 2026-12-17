@@ -117,7 +117,7 @@ Electron 主进程
 | 层 | 做法 | 失败表现 |
 |---|---|---|
 | 壳 | fork 后轮询 `GET /api/v1/hello`（400ms/次，上限 30s），状态经 IPC 推给渲染层 | 启动页显示"30s 内未就绪"+ 重试按钮 |
-| 路由守卫 | 每个业务路由进入前：先看壳的权威状态（主进程探活过两服务且监听子进程退出），两服务都 ready 直接放行；否则用真实接口探 1.5s（`/api/v1/hello` + GIS `/health`，不是端口探测） | 仍未就绪就重定向到 `/startup?to=<原目标>`；**已就绪后的切换不再做渲染层短探测**，避免 GIS 忙于 WMS 出图时 /health 慢 1~2 秒被误踢回启动页 |
+| 路由守卫 | 每个业务路由进入前：先等壳的权威状态（主进程探活过两服务且监听子进程退出）。**Electron 下只认壳的 `servicesReady`（server 与 gis 都 ready）**；浏览器调试无壳时用真实接口探测 `/api/v1/hello` + GIS `/health` 兜底 | 未就绪 → `/startup?to=<原目标>`。不再用渲染层探测绕过壳的 failed（否则旧进程占端口接口能通、新起的 GIS 已 failed 时会被"假就绪"放进业务页，状态胶囊 1/2 却停在任务列表） |
 | 启动页 | 自己轮询，就绪后 `router.replace(原目标)`；提供重试 | 停在启动页，可重试 |
 
 - 判定用真实业务接口而非端口：**端口通但 Nest 路由没挂好**时同样会被挡住（这正是常被忽略的窗口期）。
@@ -160,6 +160,7 @@ Electron 主进程
 - 叠加：因 GIS 只认 EPSG:4326、WmsLayer 依赖 GetCapabilities 拿不到瓦片，改为按 bbox 生成一张 WMS `GetMap` 图片，用 `ImageLayer` 贴矩形。非 4326 图层只列出不叠加。
 - CSP（`apps/renderer/index.html`）：Cesium/Mars3D 需要 `script-src ... 'unsafe-eval' 'wasm-unsafe-eval' blob: 'unsafe-inline'`，`img-src` 需本机端口与 `https://*.tianditu.gov.cn`；`worker-src blob:`。少了 blob: 会在 Worker `importScripts` 处被拦，表现为地图全黑。
 - 新增地图页：`views/business/map/index.vue`（左栏选文件+已选清单+发布+图层列表（显隐/定位/删除弹窗确认），右侧容器 `#sabox-map-canvas`）；native 多选文件走 preload 的 `map.selectTifFiles`（`dialog.showOpenDialog` openFile+multiSelections+filters tif/tiff，浏览器里退回手输路径）。
+- 运行中掉线兜底：`App.vue` 监听壳的 boot——任一服务 failed/missing 或就绪后回落，立即 `router.replace({ name: 'startup', query: { to } })`；启动页在 Electron 下必须等 `runtime.servicesReady` 为真才放回目标（探测成功只用于点亮步骤）。
 
 ## 4. 服务端功能（就这一个）
 

@@ -77,6 +77,16 @@ const subline = computed(() => {
 let disposed = false
 let timer: ReturnType<typeof setTimeout> | null = null
 
+/** 壳已明确判定失败/缺失：继续等也不会好，停下让用户点"重试" */
+function bootTerminal(): boolean {
+  return (
+    runtime.boot?.server === 'failed' ||
+    runtime.boot?.server === 'missing' ||
+    runtime.boot?.gis === 'failed' ||
+    runtime.boot?.gis === 'missing'
+  )
+}
+
 async function enterWhenReady(): Promise<void> {
   const ok = await waitAllReady({
     totalMs: 120_000,
@@ -85,13 +95,26 @@ async function enterWhenReady(): Promise<void> {
       serverOk.value = snapshot.server
       gisOk.value = snapshot.gis
     },
-    abort: () => disposed || runtime.boot?.gis === 'missing',
+    abort: () => disposed || bootTerminal(),
   })
   if (disposed) return
   if (ok) {
-    waiting.value = false
-    await router.replace(target.value)
-    return
+    if (!desktopAvailable) {
+      waiting.value = false
+      await router.replace(target.value)
+      return
+    }
+    // 有壳：接口能通还不够，必须等壳把两个服务都判成 ready。
+    // 否则"旧进程占着端口、壳里新起的服务已 failed"会被误判成就绪，在启动页与业务页之间来回弹。
+    const deadline = Date.now() + 3000
+    while (!runtime.servicesReady && !bootTerminal() && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 120))
+    }
+    if (runtime.servicesReady && !bootTerminal()) {
+      waiting.value = false
+      await router.replace(target.value)
+      return
+    }
   }
   failed.value = true
 }

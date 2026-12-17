@@ -101,13 +101,29 @@ watch(
   { flush: 'post' },
 )
 
-/** 业务页停留期间服务端挂了：立即退回启动页，避免下一次点击全是连接失败 */
+/**
+ * 运行中掉线兜底：壳把任一服务判成未就绪（failed / missing / 回落到 starting）就立刻退回启动页，
+ * 避免用户留在业务页点哪都报连接失败。
+ * - 冷启动阶段壳还在 starting 时交给路由守卫处理（守卫本来就只认壳的 ready），这里不抢跑；
+ * - 进入过"全部就绪"之后再回落（例如 GIS 进程中途退出），不管是什么未就绪状态一律退回。
+ */
+const everReady = ref(false)
+
 watch(
-  () => runtime.boot?.server,
-  (state) => {
-    if (state !== 'failed' || route.name === 'startup') return
+  () => runtime.boot,
+  (boot) => {
+    if (!boot) return
+    if (runtime.servicesReady) {
+      everReady.value = true
+      return
+    }
+    if (route.name === 'startup') return
+    const broken =
+      boot.server === 'failed' || boot.server === 'missing' || boot.gis === 'failed' || boot.gis === 'missing'
+    if (!broken && !everReady.value) return
     void router.replace({ name: 'startup', query: { to: route.fullPath } })
   },
+  { immediate: true },
 )
 </script>
 
