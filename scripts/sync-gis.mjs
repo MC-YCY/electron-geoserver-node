@@ -248,12 +248,34 @@ async function main() {
       console.log('[gis:sync] 已跳过冒烟验证（--no-verify）')
     }
 
-    // 8) 打印变更，交由人工检查后提交
+    // 8) 打印变更摘要，交由人工检查后提交
+    //    - 必须加 --no-pager：Windows 终端里 git diff/status 输出多时会自动调 less 分页，脚本会卡在 ":" 等按 q
+    //    - 变更多时只打计数（管理界面重新构建会让资源哈希整体改名，几十行明细没意义）
     console.log(`[gis:sync] 已同步 geoserver-ts ${label} → services/gis`)
     try {
-      console.log('[gis:sync] services/gis 当前变更：')
-      git(['status', '--short', '--', 'services/gis'], root)
-      git(['diff', '--stat', '--', 'services/gis'], root)
+      const statusRes = spawnSync('git', ['--no-pager', 'status', '--short', '--', 'services/gis'], {
+        cwd: root,
+        encoding: 'utf8',
+      })
+      if (statusRes.status === 0) {
+        const changed = (statusRes.stdout ?? '')
+          .split('\n')
+          .map((line) => line.trimEnd())
+          .filter(Boolean)
+        console.log('[gis:sync] services/gis 当前变更：')
+        if (changed.length === 0) {
+          console.log('  （无变化）')
+        } else if (changed.length <= 8) {
+          for (const line of changed) console.log(`  ${line}`)
+        } else {
+          console.log(`  共 ${changed.length} 项（含管理界面重新构建导致的资源哈希更名），明细用 git status services/gis 查看`)
+        }
+        const statRes = spawnSync('git', ['--no-pager', 'diff', '--shortstat', '--', 'services/gis'], {
+          cwd: root,
+          encoding: 'utf8',
+        })
+        if (statRes.status === 0 && statRes.stdout.trim()) console.log(`  ${statRes.stdout.trim()}`)
+      }
     } catch {
       // 不是 git 仓库（或没有 git）时跳过变更展示，不影响同步结果
     }

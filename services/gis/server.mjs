@@ -1733,13 +1733,13 @@ var init_http = __esm({
 
 // packages/shared/src/zip.ts
 import { deflateRawSync, crc32 } from "node:zlib";
-function zipArchive(entries2) {
+function zipArchive(entries2, options = {}) {
   const locals = [];
   const centrals = [];
   let offset = 0;
   for (const entry of entries2) {
     const name2 = Buffer.from(entry.name, "utf8");
-    const compressed = deflateRawSync(entry.data);
+    const compressed = options.level !== void 0 ? deflateRawSync(entry.data, { level: options.level }) : deflateRawSync(entry.data);
     const checksum = crc32(entry.data);
     const local = Buffer.alloc(30);
     local.writeUInt32LE(67324752, 0);
@@ -3182,7 +3182,7 @@ var require_sonic_boom = __commonJS({
       if (!(this instanceof SonicBoom)) {
         return new SonicBoom(opts);
       }
-      let { fd, dest, minLength, maxLength, maxWrite, periodicFlush, sync, append = true, mkdir: mkdir10, retryEAGAIN, fsync, contentMode, mode } = opts || {};
+      let { fd, dest, minLength, maxLength, maxWrite, periodicFlush, sync, append = true, mkdir: mkdir12, retryEAGAIN, fsync, contentMode, mode } = opts || {};
       fd = fd || dest;
       this._len = 0;
       this.fd = -1;
@@ -3207,7 +3207,7 @@ var require_sonic_boom = __commonJS({
       this.append = append || false;
       this.mode = mode;
       this.retryEAGAIN = retryEAGAIN || (() => true);
-      this.mkdir = mkdir10 || false;
+      this.mkdir = mkdir12 || false;
       let fsWriteSync;
       let fsWrite;
       if (contentMode === kContentModeBuffer) {
@@ -3925,7 +3925,7 @@ var require_thread_stream = __commonJS({
     var { version } = require_package();
     var { EventEmitter } = __require("events");
     var { Worker: Worker2 } = __require("worker_threads");
-    var { join: join19 } = __require("path");
+    var { join: join20 } = __require("path");
     var { pathToFileURL: pathToFileURL2 } = __require("url");
     var { wait } = require_wait();
     var {
@@ -3968,7 +3968,7 @@ var require_thread_stream = __commonJS({
     function createWorker(stream, opts) {
       const { filename, workerData } = opts;
       const bundlerOverrides = "__bundlerPathsOverrides" in globalThis ? globalThis.__bundlerPathsOverrides : {};
-      const toExecute = bundlerOverrides["thread-stream-worker"] || join19(__dirname, "lib", "worker.js");
+      const toExecute = bundlerOverrides["thread-stream-worker"] || join20(__dirname, "lib", "worker.js");
       const worker = new Worker2(toExecute, {
         ...opts.workerOpts,
         trackUnmanagedFds: false,
@@ -4371,7 +4371,7 @@ var require_transport = __commonJS({
     "use strict";
     var { createRequire: createRequire8 } = __require("module");
     var getCallers = require_caller();
-    var { join: join19, isAbsolute: isAbsolute14, sep: sep6 } = __require("node:path");
+    var { join: join20, isAbsolute: isAbsolute15, sep: sep6 } = __require("node:path");
     var sleep2 = require_atomic_sleep();
     var onExit = require_on_exit_leak_free();
     var ThreadStream = require_thread_stream();
@@ -4434,7 +4434,7 @@ var require_transport = __commonJS({
         throw new Error("only one of target or targets can be specified");
       }
       if (targets) {
-        target = bundlerOverrides["pino-worker"] || join19(__dirname, "worker.js");
+        target = bundlerOverrides["pino-worker"] || join20(__dirname, "worker.js");
         options.targets = targets.filter((dest) => dest.target).map((dest) => {
           return {
             ...dest,
@@ -4452,7 +4452,7 @@ var require_transport = __commonJS({
           });
         });
       } else if (pipeline) {
-        target = bundlerOverrides["pino-worker"] || join19(__dirname, "worker.js");
+        target = bundlerOverrides["pino-worker"] || join20(__dirname, "worker.js");
         options.pipelines = [pipeline.map((dest) => {
           return {
             ...dest,
@@ -4470,11 +4470,11 @@ var require_transport = __commonJS({
       return buildStream(fixTarget(target), options, worker, sync);
       function fixTarget(origin) {
         origin = bundlerOverrides[origin] || origin;
-        if (isAbsolute14(origin) || origin.indexOf("file://") === 0) {
+        if (isAbsolute15(origin) || origin.indexOf("file://") === 0) {
           return origin;
         }
         if (origin === "pino/file") {
-          return join19(__dirname, "..", "file.js");
+          return join20(__dirname, "..", "file.js");
         }
         let fixTarget2;
         for (const filePath of callers) {
@@ -5463,7 +5463,7 @@ var require_safe_stable_stringify = __commonJS({
               return circularValue;
             }
             let res = "";
-            let join19 = ",";
+            let join20 = ",";
             const originalIndentation = indentation;
             if (Array.isArray(value)) {
               if (value.length === 0) {
@@ -5477,7 +5477,7 @@ var require_safe_stable_stringify = __commonJS({
                 indentation += spacer;
                 res += `
 ${indentation}`;
-                join19 = `,
+                join20 = `,
 ${indentation}`;
               }
               const maximumValuesToStringify = Math.min(value.length, maximumBreadth);
@@ -5485,13 +5485,13 @@ ${indentation}`;
               for (; i < maximumValuesToStringify - 1; i++) {
                 const tmp2 = stringifyFnReplacer(String(i), value, stack, replacer, spacer, indentation);
                 res += tmp2 !== void 0 ? tmp2 : "null";
-                res += join19;
+                res += join20;
               }
               const tmp = stringifyFnReplacer(String(i), value, stack, replacer, spacer, indentation);
               res += tmp !== void 0 ? tmp : "null";
               if (value.length - 1 > maximumBreadth) {
                 const removedKeys = value.length - maximumBreadth - 1;
-                res += `${join19}"... ${getItemCount(removedKeys)} not stringified"`;
+                res += `${join20}"... ${getItemCount(removedKeys)} not stringified"`;
               }
               if (spacer !== "") {
                 res += `
@@ -5512,7 +5512,7 @@ ${originalIndentation}`;
             let separator = "";
             if (spacer !== "") {
               indentation += spacer;
-              join19 = `,
+              join20 = `,
 ${indentation}`;
               whitespace = " ";
             }
@@ -5526,13 +5526,13 @@ ${indentation}`;
               const tmp = stringifyFnReplacer(key2, value, stack, replacer, spacer, indentation);
               if (tmp !== void 0) {
                 res += `${separator}${strEscape(key2)}:${whitespace}${tmp}`;
-                separator = join19;
+                separator = join20;
               }
             }
             if (keyLength > maximumBreadth) {
               const removedKeys = keyLength - maximumBreadth;
               res += `${separator}"...":${whitespace}"${getItemCount(removedKeys)} not stringified"`;
-              separator = join19;
+              separator = join20;
             }
             if (spacer !== "" && separator.length > 1) {
               res = `
@@ -5573,7 +5573,7 @@ ${originalIndentation}`;
             }
             const originalIndentation = indentation;
             let res = "";
-            let join19 = ",";
+            let join20 = ",";
             if (Array.isArray(value)) {
               if (value.length === 0) {
                 return "[]";
@@ -5586,7 +5586,7 @@ ${originalIndentation}`;
                 indentation += spacer;
                 res += `
 ${indentation}`;
-                join19 = `,
+                join20 = `,
 ${indentation}`;
               }
               const maximumValuesToStringify = Math.min(value.length, maximumBreadth);
@@ -5594,13 +5594,13 @@ ${indentation}`;
               for (; i < maximumValuesToStringify - 1; i++) {
                 const tmp2 = stringifyArrayReplacer(String(i), value[i], stack, replacer, spacer, indentation);
                 res += tmp2 !== void 0 ? tmp2 : "null";
-                res += join19;
+                res += join20;
               }
               const tmp = stringifyArrayReplacer(String(i), value[i], stack, replacer, spacer, indentation);
               res += tmp !== void 0 ? tmp : "null";
               if (value.length - 1 > maximumBreadth) {
                 const removedKeys = value.length - maximumBreadth - 1;
-                res += `${join19}"... ${getItemCount(removedKeys)} not stringified"`;
+                res += `${join20}"... ${getItemCount(removedKeys)} not stringified"`;
               }
               if (spacer !== "") {
                 res += `
@@ -5613,7 +5613,7 @@ ${originalIndentation}`;
             let whitespace = "";
             if (spacer !== "") {
               indentation += spacer;
-              join19 = `,
+              join20 = `,
 ${indentation}`;
               whitespace = " ";
             }
@@ -5622,7 +5622,7 @@ ${indentation}`;
               const tmp = stringifyArrayReplacer(key2, value[key2], stack, replacer, spacer, indentation);
               if (tmp !== void 0) {
                 res += `${separator}${strEscape(key2)}:${whitespace}${tmp}`;
-                separator = join19;
+                separator = join20;
               }
             }
             if (spacer !== "" && separator.length > 1) {
@@ -5680,20 +5680,20 @@ ${originalIndentation}`;
               indentation += spacer;
               let res2 = `
 ${indentation}`;
-              const join20 = `,
+              const join21 = `,
 ${indentation}`;
               const maximumValuesToStringify = Math.min(value.length, maximumBreadth);
               let i = 0;
               for (; i < maximumValuesToStringify - 1; i++) {
                 const tmp2 = stringifyIndent(String(i), value[i], stack, spacer, indentation);
                 res2 += tmp2 !== void 0 ? tmp2 : "null";
-                res2 += join20;
+                res2 += join21;
               }
               const tmp = stringifyIndent(String(i), value[i], stack, spacer, indentation);
               res2 += tmp !== void 0 ? tmp : "null";
               if (value.length - 1 > maximumBreadth) {
                 const removedKeys = value.length - maximumBreadth - 1;
-                res2 += `${join20}"... ${getItemCount(removedKeys)} not stringified"`;
+                res2 += `${join21}"... ${getItemCount(removedKeys)} not stringified"`;
               }
               res2 += `
 ${originalIndentation}`;
@@ -5709,16 +5709,16 @@ ${originalIndentation}`;
               return '"[Object]"';
             }
             indentation += spacer;
-            const join19 = `,
+            const join20 = `,
 ${indentation}`;
             let res = "";
             let separator = "";
             let maximumPropertiesToStringify = Math.min(keyLength, maximumBreadth);
             if (isTypedArrayWithEntries(value)) {
-              res += stringifyTypedArray(value, join19, maximumBreadth);
+              res += stringifyTypedArray(value, join20, maximumBreadth);
               keys = keys.slice(value.length);
               maximumPropertiesToStringify -= value.length;
-              separator = join19;
+              separator = join20;
             }
             if (deterministic) {
               keys = sort(keys, comparator);
@@ -5729,13 +5729,13 @@ ${indentation}`;
               const tmp = stringifyIndent(key2, value[key2], stack, spacer, indentation);
               if (tmp !== void 0) {
                 res += `${separator}${strEscape(key2)}: ${tmp}`;
-                separator = join19;
+                separator = join20;
               }
             }
             if (keyLength > maximumBreadth) {
               const removedKeys = keyLength - maximumBreadth;
               res += `${separator}"...": "${getItemCount(removedKeys)} not stringified"`;
-              separator = join19;
+              separator = join20;
             }
             if (separator !== "") {
               res = `
@@ -7481,7 +7481,7 @@ var require_proj4_src = __commonJS({
         "alpha",
         "rectified_grid_angle"
       ];
-      function rename10(obj, params2) {
+      function rename12(obj, params2) {
         var outName = params2[0];
         var inName = params2[1];
         if (!(outName in obj) && inName in obj) {
@@ -7628,7 +7628,7 @@ var require_proj4_src = __commonJS({
           return input * ratio;
         }
         var renamer = function(a) {
-          return rename10(wkt2, a);
+          return rename12(wkt2, a);
         };
         var list = [
           ["standard_parallel_1", "Standard_Parallel_1"],
@@ -23707,13 +23707,13 @@ var init_src3 = __esm({
 var src_exports4 = {};
 __export(src_exports4, {
   Importer: () => Importer,
-  dirname: () => dirname5,
+  dirname: () => dirname7,
   epsgFromPrj: () => epsgFromPrj,
   inferAttributes: () => inferAttributes,
   unionBBox: () => unionBBox3
 });
-import { mkdir as mkdir9, rename as rename9, writeFile as writeFile11 } from "node:fs/promises";
-import { dirname as dirname5, extname as extname6, isAbsolute as isAbsolute12, join as join16, resolve as resolve17 } from "node:path";
+import { mkdir as mkdir11, rename as rename11, writeFile as writeFile13 } from "node:fs/promises";
+import { dirname as dirname7, extname as extname7, isAbsolute as isAbsolute13, join as join17, resolve as resolve17 } from "node:path";
 import { createRequire as createRequire7 } from "node:module";
 function toArrayBuffer(buffer2) {
   return buffer2.buffer.slice(buffer2.byteOffset, buffer2.byteOffset + buffer2.byteLength);
@@ -23780,7 +23780,7 @@ var init_src4 = __esm({
       /** Imports a `.zip`, `.shp` or `.geojson`/`.json` payload. */
       async import(data, filename, options) {
         if (!options.workspace) throw validationError("Import requires a workspace.", "workspace");
-        const extension = extname6(filename).toLowerCase();
+        const extension = extname7(filename).toLowerCase();
         const parsed = extension === ".zip" ? await this.parseZip(data, filename, options) : extension === ".shp" ? await this.parseShapefileBuffer(data, filename, options) : extension === ".geojson" || extension === ".json" ? this.parseGeoJson(data, filename) : (() => {
           throw new PlatformError(`Unsupported import format '${extension}'. Use .zip, .shp or .geojson.`, {
             kind: "unsupported",
@@ -23795,12 +23795,12 @@ var init_src4 = __esm({
         this.catalog.getWorkspace(workspace);
         const store = await this.ensureStore(workspace, options.store ?? "imported");
         const targetDir = this.storeDirectory(store.connectionParameters);
-        await mkdir9(targetDir, { recursive: true });
-        const targetPath = join16(targetDir, `${name2}.geojson`);
+        await mkdir11(targetDir, { recursive: true });
+        const targetPath = join17(targetDir, `${name2}.geojson`);
         const payload = JSON.stringify({ type: "FeatureCollection", features: parsed.features });
         const temporary = `${targetPath}.${process.pid}.tmp`;
-        await writeFile11(temporary, payload, "utf8");
-        await rename9(temporary, targetPath);
+        await writeFile13(temporary, payload, "utf8");
+        await rename11(temporary, targetPath);
         const bbox = unionBBox3(parsed.features);
         const attributes = inferAttributes(parsed.features);
         let featureType;
@@ -23971,7 +23971,7 @@ var init_src4 = __esm({
       storeDirectory(parameters) {
         const url = String(parameters.url ?? parameters.file ?? parameters.directory ?? `sources/${"imported"}`);
         const cleaned = url.replace(/^file:/i, "").replace(/^\/\//, "");
-        return isAbsolute12(cleaned) ? cleaned : resolve17(this.dataDir, cleaned);
+        return isAbsolute13(cleaned) ? cleaned : resolve17(this.dataDir, cleaned);
       }
     };
   }
@@ -37680,50 +37680,50 @@ var require_fast_uri = __commonJS({
       schemelessOptions.skipEscape = true;
       return serialize2(resolved, schemelessOptions);
     }
-    function resolveComponent(base, relative5, options, skipNormalization) {
+    function resolveComponent(base, relative6, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
         base = parse2(serialize2(base, options), options);
-        relative5 = parse2(serialize2(relative5, options), options);
+        relative6 = parse2(serialize2(relative6, options), options);
       }
       options = options || {};
-      if (!options.tolerant && relative5.scheme) {
-        target.scheme = relative5.scheme;
-        target.userinfo = relative5.userinfo;
-        target.host = relative5.host;
-        target.port = relative5.port;
-        target.path = removeDotSegments(relative5.path || "");
-        target.query = relative5.query;
+      if (!options.tolerant && relative6.scheme) {
+        target.scheme = relative6.scheme;
+        target.userinfo = relative6.userinfo;
+        target.host = relative6.host;
+        target.port = relative6.port;
+        target.path = removeDotSegments(relative6.path || "");
+        target.query = relative6.query;
       } else {
-        if (relative5.userinfo !== void 0 || relative5.host !== void 0 || relative5.port !== void 0) {
-          target.userinfo = relative5.userinfo;
-          target.host = relative5.host;
-          target.port = relative5.port;
-          target.path = removeDotSegments(relative5.path || "");
-          target.query = relative5.query;
+        if (relative6.userinfo !== void 0 || relative6.host !== void 0 || relative6.port !== void 0) {
+          target.userinfo = relative6.userinfo;
+          target.host = relative6.host;
+          target.port = relative6.port;
+          target.path = removeDotSegments(relative6.path || "");
+          target.query = relative6.query;
         } else {
-          if (!relative5.path) {
+          if (!relative6.path) {
             target.path = base.path;
-            if (relative5.query !== void 0) {
-              target.query = relative5.query;
+            if (relative6.query !== void 0) {
+              target.query = relative6.query;
             } else {
               target.query = base.query;
             }
           } else {
-            if (relative5.path[0] === "/") {
-              target.path = removeDotSegments(relative5.path);
+            if (relative6.path[0] === "/") {
+              target.path = removeDotSegments(relative6.path);
             } else {
               const baseHasAuthority = base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0;
               if (baseHasAuthority && !base.path) {
-                target.path = "/" + relative5.path;
+                target.path = "/" + relative6.path;
               } else if (!base.path) {
-                target.path = relative5.path;
+                target.path = relative6.path;
               } else {
-                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative5.path;
+                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative6.path;
               }
               target.path = base.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
             }
-            target.query = relative5.query;
+            target.query = relative6.query;
           }
           target.userinfo = base.userinfo;
           target.host = base.host;
@@ -37731,7 +37731,7 @@ var require_fast_uri = __commonJS({
         }
         target.scheme = base.scheme;
       }
-      target.fragment = relative5.fragment;
+      target.fragment = relative6.fragment;
       return target;
     }
     function equal(uriA, uriB, options) {
@@ -40284,11 +40284,11 @@ var require_format = __commonJS({
           }
           function getFormat(fmtDef) {
             const code = fmtDef instanceof RegExp ? (0, codegen_1.regexpCode)(fmtDef) : opts.code.formats ? (0, codegen_1._)`${opts.code.formats}${(0, codegen_1.getProperty)(schema)}` : void 0;
-            const fmt = gen.scopeValue("formats", { key: schema, ref: fmtDef, code });
+            const fmt2 = gen.scopeValue("formats", { key: schema, ref: fmtDef, code });
             if (typeof fmtDef == "object" && !(fmtDef instanceof RegExp)) {
-              return [fmtDef.type || "string", fmtDef.validate, (0, codegen_1._)`${fmt}.validate`];
+              return [fmtDef.type || "string", fmtDef.validate, (0, codegen_1._)`${fmt2}.validate`];
             }
-            return ["string", fmtDef, fmt];
+            return ["string", fmtDef, fmt2];
           }
           function validCondition() {
             if (typeof formatDef == "object" && !(formatDef instanceof RegExp) && formatDef.async) {
@@ -43585,51 +43585,51 @@ var require_fast_uri2 = __commonJS({
         target.ipv6Zone = source.ipv6Zone;
       }
     }
-    function resolveComponent(base, relative5, options, skipNormalization) {
+    function resolveComponent(base, relative6, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
         base = parse2(serialize2(base, options), options);
-        relative5 = parse2(serialize2(relative5, options), options);
+        relative6 = parse2(serialize2(relative6, options), options);
       }
       options = options || {};
-      if (!options.tolerant && relative5.scheme) {
-        target.scheme = relative5.scheme;
-        target.userinfo = relative5.userinfo;
-        copyHost(target, relative5);
-        target.port = relative5.port;
-        const relativeSchemeHandler = getSchemeHandler(relative5.scheme);
-        target.path = relativeSchemeHandler && relativeSchemeHandler.absolutePath ? relative5.path || "" : removeDotSegments(relative5.path || "");
-        target.query = relative5.query;
+      if (!options.tolerant && relative6.scheme) {
+        target.scheme = relative6.scheme;
+        target.userinfo = relative6.userinfo;
+        copyHost(target, relative6);
+        target.port = relative6.port;
+        const relativeSchemeHandler = getSchemeHandler(relative6.scheme);
+        target.path = relativeSchemeHandler && relativeSchemeHandler.absolutePath ? relative6.path || "" : removeDotSegments(relative6.path || "");
+        target.query = relative6.query;
       } else {
-        if (relative5.userinfo !== void 0 || relative5.host !== void 0 || relative5.port !== void 0) {
-          target.userinfo = relative5.userinfo;
-          copyHost(target, relative5);
-          target.port = relative5.port;
-          target.path = removeDotSegments(relative5.path || "");
-          target.query = relative5.query;
+        if (relative6.userinfo !== void 0 || relative6.host !== void 0 || relative6.port !== void 0) {
+          target.userinfo = relative6.userinfo;
+          copyHost(target, relative6);
+          target.port = relative6.port;
+          target.path = removeDotSegments(relative6.path || "");
+          target.query = relative6.query;
         } else {
-          if (!relative5.path) {
+          if (!relative6.path) {
             target.path = base.path;
-            if (relative5.query !== void 0) {
-              target.query = relative5.query;
+            if (relative6.query !== void 0) {
+              target.query = relative6.query;
             } else {
               target.query = base.query;
             }
           } else {
-            if (relative5.path[0] === "/") {
-              target.path = removeDotSegments(relative5.path);
+            if (relative6.path[0] === "/") {
+              target.path = removeDotSegments(relative6.path);
             } else {
               const baseHasAuthority = base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0;
               if (baseHasAuthority && !base.path) {
-                target.path = "/" + relative5.path;
+                target.path = "/" + relative6.path;
               } else if (!base.path) {
-                target.path = relative5.path;
+                target.path = relative6.path;
               } else {
-                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative5.path;
+                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative6.path;
               }
               target.path = base.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
             }
-            target.query = relative5.query;
+            target.query = relative6.query;
           }
           target.userinfo = base.userinfo;
           copyHost(target, base);
@@ -43637,7 +43637,7 @@ var require_fast_uri2 = __commonJS({
         }
         target.scheme = base.scheme;
       }
-      target.fragment = relative5.fragment;
+      target.fragment = relative6.fragment;
       return target;
     }
     function equal(uriA, uriB, options) {
@@ -44247,8 +44247,8 @@ var require_limit = __commonJS({
             ref: self2.formats,
             code: opts.code.formats
           });
-          const fmt = gen.const("fmt", (0, codegen_1._)`${fmts}[${fCxt.schemaCode}]`);
-          cxt.fail$data((0, codegen_1.or)((0, codegen_1._)`typeof ${fmt} != "object"`, (0, codegen_1._)`${fmt} instanceof RegExp`, (0, codegen_1._)`typeof ${fmt}.compare != "function"`, compareCode(fmt)));
+          const fmt2 = gen.const("fmt", (0, codegen_1._)`${fmts}[${fCxt.schemaCode}]`);
+          cxt.fail$data((0, codegen_1.or)((0, codegen_1._)`typeof ${fmt2} != "object"`, (0, codegen_1._)`${fmt2} instanceof RegExp`, (0, codegen_1._)`typeof ${fmt2}.compare != "function"`, compareCode(fmt2)));
         }
         function validateFormat() {
           const format = fCxt.schema;
@@ -44258,15 +44258,15 @@ var require_limit = __commonJS({
           if (typeof fmtDef != "object" || fmtDef instanceof RegExp || typeof fmtDef.compare != "function") {
             throw new Error(`"${keyword}": format "${format}" does not define "compare" function`);
           }
-          const fmt = gen.scopeValue("formats", {
+          const fmt2 = gen.scopeValue("formats", {
             key: format,
             ref: fmtDef,
             code: opts.code.formats ? (0, codegen_1._)`${opts.code.formats}${(0, codegen_1.getProperty)(format)}` : void 0
           });
-          cxt.fail$data(compareCode(fmt));
+          cxt.fail$data(compareCode(fmt2));
         }
-        function compareCode(fmt) {
-          return (0, codegen_1._)`${fmt}.compare(${data}, ${schemaCode}) ${KWDs[keyword].fail} 0`;
+        function compareCode(fmt2) {
+          return (0, codegen_1._)`${fmt2}.compare(${data}, ${schemaCode}) ${KWDs[keyword].fail} 0`;
         }
       },
       dependencies: ["format"]
@@ -59201,12 +59201,12 @@ ${body}`);
 });
 
 // apps/server/src/main.ts
-import { existsSync as existsSync3 } from "node:fs";
+import { existsSync as existsSync4 } from "node:fs";
 import { resolve as resolve21 } from "node:path";
 
 // apps/server/src/compose.ts
 import { randomUUID as randomUUID3 } from "node:crypto";
-import { join as join17, resolve as resolve18 } from "node:path";
+import { join as join18, resolve as resolve18 } from "node:path";
 
 // packages/kernel/src/container.ts
 init_src();
@@ -61210,6 +61210,12 @@ var SPATIAL_OPERATORS = {
   DWITHIN: "dwithin",
   BEYOND: "beyond"
 };
+var ARRAY_OPERATORS = {
+  A_EQUALS: "aequals",
+  A_CONTAINS: "acontains",
+  A_OVERLAPS: "aoverlaps",
+  A_CONTAINEDBY: "acontainedby"
+};
 var GEOMETRY_PLACEHOLDER = "__geometry_literal_";
 function parseCql(input, options = {}) {
   if (!input || input.trim().length === 0) {
@@ -61221,6 +61227,14 @@ function parseCql(input, options = {}) {
   const prepared = extractGeometryLiterals(input);
   const parser = new CqlParser(prepared.text, prepared.geometries, options);
   return parser.parse();
+}
+function parseCqlExpression(input) {
+  if (!input || input.trim().length === 0) {
+    throw validationError("Empty CQL expression.", "CQL_FILTER");
+  }
+  const prepared = extractGeometryLiterals(input);
+  const parser = new CqlParser(prepared.text, prepared.geometries, {});
+  return parser.parseExpressionOnly();
 }
 function truthFilter(value) {
   return { type: "truth", expression: { type: "literal", value, dataType: "boolean" } };
@@ -61288,6 +61302,15 @@ var CqlParser = class {
     }
     return filter;
   }
+  /** 解析整段输入为单个表达式，拒绝尾随垃圾。 */
+  parseExpressionOnly() {
+    const expression = this.parseExpression();
+    this.skipWhitespace();
+    if (this.index < this.input.length) {
+      throw this.error(`Unexpected trailing input '${this.input.slice(this.index, this.index + 24)}'`);
+    }
+    return expression;
+  }
   /* ---------------------------------- boolean layer --------------------------------- */
   parseOr() {
     const operands = [this.parseAnd()];
@@ -61327,6 +61350,8 @@ var CqlParser = class {
         this.index = start;
       }
     }
+    const array = this.tryParseArrayPredicate();
+    if (array) return array;
     const spatial = this.tryParseSpatial();
     if (spatial) return spatial;
     const left = this.parseExpression();
@@ -61397,6 +61422,27 @@ var CqlParser = class {
     }
     this.expect(")");
     return values2;
+  }
+  /* --------------------------------- array parsing ---------------------------------- */
+  tryParseArrayPredicate() {
+    this.skipWhitespace();
+    const saved = this.index;
+    const name2 = this.peekIdentifier();
+    if (!name2) return null;
+    const operator = ARRAY_OPERATORS[name2.toUpperCase()];
+    if (!operator) return null;
+    this.index += name2.length;
+    this.skipWhitespace();
+    if (this.peek() !== "(") {
+      this.index = saved;
+      return null;
+    }
+    this.index += 1;
+    const args = this.parseSpatialArguments();
+    if (args.length !== 2) {
+      throw this.error(`${name2.toUpperCase()} requires two array operands`);
+    }
+    return { type: "array", operator, left: args[0], right: args[1] };
   }
   /* --------------------------------- spatial parsing -------------------------------- */
   tryParseSpatial() {
@@ -61524,6 +61570,7 @@ var CqlParser = class {
     const char = this.peek();
     if (char === void 0) throw this.error("Unexpected end of filter");
     if (char === "(") {
+      if (this.looksLikeArrayLiteral()) return this.parseArrayLiteral();
       this.index += 1;
       const expression = this.parseExpression();
       this.expect(")");
@@ -61589,6 +61636,50 @@ var CqlParser = class {
       return { type: "literal", value: normalizeDate(identifier), dataType: "datetime" };
     }
     return { type: "property", name: identifier };
+  }
+  /** `(a, b, ...)` 里有顶层逗号时是数组字面量（只有一个元素时与括号分组无法区分，按分组处理）。 */
+  looksLikeArrayLiteral() {
+    const open = this.index;
+    const close = matchBalancedParens(this.input, open);
+    if (close < 0) return false;
+    const inner = this.input.slice(open + 1, close);
+    for (let cursor = 0; cursor < inner.length; cursor += 1) {
+      const char = inner[cursor];
+      if (char === "'" || char === '"') {
+        const quote3 = char;
+        cursor += 1;
+        while (cursor < inner.length) {
+          if (inner[cursor] === quote3) {
+            if (inner[cursor + 1] === quote3) {
+              cursor += 2;
+              continue;
+            }
+            break;
+          }
+          cursor += 1;
+        }
+        continue;
+      }
+      if (char === "(") {
+        const nested = matchBalancedParens(inner, cursor);
+        if (nested < 0) return false;
+        cursor = nested;
+        continue;
+      }
+      if (char === ",") return true;
+    }
+    return false;
+  }
+  parseArrayLiteral() {
+    this.expect("(");
+    const elements = [];
+    for (; ; ) {
+      elements.push(this.parseExpression());
+      if (this.consume(",")) continue;
+      break;
+    }
+    this.expect(")");
+    return { type: "array", elements };
   }
   parseNumber() {
     const match = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(this.input.slice(this.index));
@@ -61750,6 +61841,12 @@ var INSTANT_TEMPORAL_OPS = {
   t_equals: "="
 };
 var SUPPORTED_TEMPORAL = Object.keys(INSTANT_TEMPORAL_OPS).join(", ");
+var ARRAY_OPS = {
+  a_equals: "aequals",
+  a_contains: "acontains",
+  a_overlaps: "aoverlaps",
+  a_containedby: "acontainedby"
+};
 function parseCql2Text(input, options = {}) {
   if (!input || input.trim().length === 0) {
     throw validationError("Empty CQL2 filter.", "filter");
@@ -61800,7 +61897,16 @@ function rewriteCql2Text(input) {
       continue;
     }
     if (hasCall && upper.startsWith("A_")) {
-      throw validationError(`CQL2 array operators ('${upper}') are not supported.`, "filter");
+      const arrayOperator = ARRAY_OPS[upper.toLowerCase()];
+      if (!arrayOperator) {
+        throw validationError(
+          `Unsupported CQL2 array operator '${upper}'. Supported: ${Object.keys(ARRAY_OPS).join(", ")}.`,
+          "filter"
+        );
+      }
+      output += word;
+      index = afterWord;
+      continue;
     }
     if (hasCall && upper.startsWith("T_")) {
       const rewritten = rewriteTemporal(input, index, word, upper);
@@ -62034,8 +62140,23 @@ function parseJsonOperation(op, args, node, options) {
       "filter"
     );
   }
+  const arrayOperator = ARRAY_OPS[op];
+  if (arrayOperator) {
+    if (args.length !== 2) {
+      throw validationError(`CQL2 '${op}' requires two array operands.`, "filter");
+    }
+    return {
+      type: "array",
+      operator: arrayOperator,
+      left: parseJsonExpression(args[0], options),
+      right: parseJsonExpression(args[1], options)
+    };
+  }
   if (op.startsWith("a_")) {
-    throw validationError(`CQL2 array operators ('${op}') are not supported.`, "filter");
+    throw validationError(
+      `Unsupported CQL2 array operator '${op}'. Supported: ${Object.keys(ARRAY_OPS).join(", ")}.`,
+      "filter"
+    );
   }
   throw validationError(`Unsupported CQL2 operator '${op}'.`, "filter");
 }
@@ -62045,7 +62166,7 @@ function parseJsonExpression(value, options) {
     return { type: "literal", value, dataType: dataTypeOf(value) };
   }
   if (Array.isArray(value)) {
-    throw validationError('CQL2 JSON arrays are only valid inside "in" or "interval".', "filter");
+    return { type: "array", elements: value.map((element) => parseJsonExpression(element, options)) };
   }
   if (!isRecord(value)) {
     throw validationError("Unsupported CQL2 JSON expression.", "filter");
@@ -62158,6 +62279,10 @@ function writeFilter(filter, options) {
     }
     case "spatial":
       return writeSpatial(filter.operator, filter.left, filter.right, filter.distance, filter.units);
+    case "temporal":
+      throw new UnsupportedCqlError(`\u65F6\u95F4\u8C13\u8BCD '${filter.operator}' \u6CA1\u6709 CQL \u6587\u672C\u8868\u8FBE\u5F0F\uFF0C\u9700\u672C\u5730\u6C42\u503C\u3002`);
+    case "array":
+      throw new UnsupportedCqlError(`\u6570\u7EC4\u8C13\u8BCD '${filter.operator}' \u6CA1\u6709\u53EF\u79FB\u690D\u7684 CQL \u6587\u672C\u8868\u8FBE\u5F0F\uFF0C\u9700\u672C\u5730\u6C42\u503C\u3002`);
     case "id":
     case "resourceId":
       throw new UnsupportedCqlError(`\u8FC7\u6EE4\u5668\u7C7B\u578B '${filter.type}' \u6CA1\u6709 CQL \u8868\u8FBE\u5F0F\uFF0C\u9700\u672C\u5730\u6C42\u503C\u3002`);
@@ -62181,6 +62306,8 @@ function writeExpression(expression) {
       return `${expression.name}(${expression.args.map(writeExpression).join(", ")})`;
     case "arithmetic":
       return `(${writeExpression(expression.left)} ${expression.operator} ${writeExpression(expression.right)})`;
+    case "array":
+      return `(${expression.elements.map(writeExpression).join(", ")})`;
   }
 }
 function writeLiteral(value, dataType) {
@@ -62222,6 +62349,12 @@ var SPATIAL_ELEMENTS = {
   DWithin: "dwithin",
   Beyond: "beyond"
 };
+var TEMPORAL_ELEMENTS = {
+  After: "after",
+  Before: "before",
+  TEquals: "tequals"
+};
+var INTERVAL_TEMPORAL_ELEMENTS = ["During", "Begins", "Ends", "Meets", "MetBy", "OverlappedBy"];
 function parseOgcFilterXml(xml) {
   const root = parseXml(xml);
   if (root.localName !== "Filter") {
@@ -62301,6 +62434,17 @@ function parsePredicate(element) {
       return { type: "resourceId", layer, ids: [identifier] };
     }
     return { type: "id", ids: [id] };
+  }
+  const temporal = TEMPORAL_ELEMENTS[name2];
+  if (temporal) {
+    const [left, right] = parseBinaryExpressions(element, name2);
+    return { type: "temporal", operator: temporal, left, right };
+  }
+  if (INTERVAL_TEMPORAL_ELEMENTS.includes(name2)) {
+    throw validationError(
+      `Temporal operator <${name2}> needs TimePeriod operands and is not supported; supported instant operators: After, Before, TEquals.`,
+      "filter"
+    );
   }
   if (name2 === "BBOX") {
     return parseBBox2(element);
@@ -64056,6 +64200,16 @@ async function evaluateFilter(filter, feature, context = {}) {
       return evaluateBBox(filter.bbox, filter.property, feature, context);
     case "spatial":
       return evaluateSpatial(filter, feature, context);
+    case "temporal": {
+      const left = evaluateExpression(filter.left, feature, context);
+      const right = evaluateExpression(filter.right, feature, context);
+      return compareTemporal(filter.operator, left, right);
+    }
+    case "array": {
+      const left = evaluateExpression(filter.left, feature, context);
+      const right = evaluateExpression(filter.right, feature, context);
+      return compareArraySets(filter.operator, left, right);
+    }
     default:
       throw new PlatformError(`Unsupported filter type '${filter.type}'.`, {
         kind: "unsupported",
@@ -64097,6 +64251,8 @@ function evaluateExpression(expression, feature, context = {}) {
       }
       return definition.evaluate(args);
     }
+    case "array":
+      return expression.elements.map((element) => evaluateExpression(element, feature, context));
     default:
       return null;
   }
@@ -64115,6 +64271,61 @@ function readProperty(feature, name2, context = {}) {
     }
   }
   return void 0;
+}
+function toInstant(value) {
+  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.getTime() : void 0;
+  if (typeof value === "number") return Number.isFinite(value) ? value : void 0;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed === "") return void 0;
+    const parsed = Date.parse(trimmed);
+    return Number.isFinite(parsed) ? parsed : void 0;
+  }
+  return void 0;
+}
+function compareTemporal(operator, left, right) {
+  const a = toInstant(left);
+  const b = toInstant(right);
+  if (a === void 0 || b === void 0) return false;
+  switch (operator) {
+    case "after":
+      return a > b;
+    case "before":
+      return a < b;
+    case "tequals":
+      return a === b;
+  }
+}
+function arrayElementEquals(left, right) {
+  const leftNull = left === null || left === void 0;
+  const rightNull = right === null || right === void 0;
+  if (leftNull || rightNull) return leftNull && rightNull;
+  return compareValues2(left, right, "=");
+}
+function toElementSet(value) {
+  if (value === null || value === void 0) return void 0;
+  const items = Array.isArray(value) ? value : [value];
+  const unique = [];
+  for (const item of items) {
+    if (!unique.some((existing) => arrayElementEquals(existing, item))) unique.push(item);
+  }
+  return unique;
+}
+function compareArraySets(operator, left, right) {
+  const a = toElementSet(left);
+  const b = toElementSet(right);
+  if (!a || !b) return false;
+  const subset = (values2, superset) => values2.every((item) => superset.some((other) => arrayElementEquals(item, other)));
+  switch (operator) {
+    case "aequals":
+      return a.length === b.length && subset(a, b);
+    case "acontains":
+      return subset(b, a);
+    case "acontainedby":
+      return subset(a, b);
+    case "aoverlaps":
+      return a.some((item) => b.some((other) => arrayElementEquals(item, other)));
+  }
 }
 var ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 function isoEpoch(value) {
@@ -64379,6 +64590,12 @@ var SqlCompiler = class {
         return this.bbox(node.bbox, node.property);
       case "spatial":
         return this.spatial(node);
+      case "temporal": {
+        const operator = node.operator === "tequals" ? "=" : node.operator === "after" ? ">" : "<";
+        return `((${this.expression(node.left)})::timestamptz ${operator} (${this.expression(node.right)})::timestamptz)`;
+      }
+      case "array":
+        throw new SqlCompilationError("Array predicates are evaluated in memory and cannot be pushed down to SQL.");
       case "id":
       case "resourceId": {
         if (!this.options.idColumn) throw new SqlCompilationError("Id filters require an id column.");
@@ -64496,6 +64713,8 @@ var SqlCompiler = class {
         const args = node.args.map((argument) => this.expression(argument));
         return definition.sql(args);
       }
+      case "array":
+        throw new SqlCompilationError("Array expressions cannot be pushed down to SQL.");
       default:
         throw new SqlCompilationError("Unsupported expression in SQL compilation.");
     }
@@ -96011,6 +96230,1017 @@ var SvgSink = class {
   }
 };
 
+// packages/rendering/src/pdf-writer.ts
+init_src();
+import { deflateSync, inflateSync } from "node:zlib";
+var PT_PER_INCH = 72;
+var DEFAULT_DPI = 90.71428571428571;
+function parseColor3(value) {
+  const text = value.trim().toLowerCase();
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(text);
+  if (short) {
+    const hex = `${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`;
+    return [parseInt(hex.slice(0, 2), 16) / 255, parseInt(hex.slice(2, 4), 16) / 255, parseInt(hex.slice(4, 6), 16) / 255];
+  }
+  const long = /^#([0-9a-f]{6})$/.exec(text);
+  if (long) {
+    const hex = long[1];
+    return [parseInt(hex.slice(0, 2), 16) / 255, parseInt(hex.slice(2, 4), 16) / 255, parseInt(hex.slice(4, 6), 16) / 255];
+  }
+  const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(text);
+  if (rgb) return [Number(rgb[1]) / 255, Number(rgb[2]) / 255, Number(rgb[3]) / 255];
+  return [0, 0, 0];
+}
+var fmt = (value) => {
+  const rounded = Math.round(value * 1e3) / 1e3;
+  return Object.is(rounded, -0) ? "0" : String(rounded);
+};
+var PdfPage = class {
+  ops = [];
+  /** ExtGState 去重：同样的字母组合只写一个对象。 */
+  graphicsStates = /* @__PURE__ */ new Map();
+  width;
+  height;
+  scale;
+  title;
+  producer;
+  /** 当前路径是否为空（避免发出空的 `f` 操作）。 */
+  hasPath = false;
+  /** 嵌入图像：`name` 是资源名（`/Im1`），内容在 toBuffer 里变成 XObject 对象。 */
+  images = [];
+  constructor(options) {
+    this.width = Math.max(1, options.width);
+    this.height = Math.max(1, options.height);
+    this.scale = PT_PER_INCH / (options.dpi && options.dpi > 0 ? options.dpi : DEFAULT_DPI);
+    this.title = options.title ?? "GeoServer map";
+    this.producer = options.producer ?? "GeoServer TypeScript Edition";
+    this.ops.push("q", `${fmt(this.scale)} 0 0 ${fmt(-this.scale)} 0 ${fmt(this.height * this.scale)} cm`);
+  }
+  /** 页面尺寸（pt）。 */
+  get widthPt() {
+    return this.width * this.scale;
+  }
+  get heightPt() {
+    return this.height * this.scale;
+  }
+  /* --------------------------------------- 路径 --------------------------------------- */
+  moveTo(x, y) {
+    this.ops.push(`${fmt(x)} ${fmt(y)} m`);
+    this.hasPath = true;
+  }
+  lineTo(x, y) {
+    this.ops.push(`${fmt(x)} ${fmt(y)} l`);
+    this.hasPath = true;
+  }
+  closePath() {
+    this.ops.push("h");
+  }
+  rect(x, y, width, height) {
+    this.ops.push(`${fmt(x)} ${fmt(y)} ${fmt(width)} ${fmt(height)} re`);
+    this.hasPath = true;
+  }
+  /** 圆用四段三次贝塞尔（κ = 0.5523）；PDF 没有 `circle` 操作符。 */
+  circle(cx, cy, r) {
+    const k = 0.5522847498307936 * r;
+    this.moveTo(cx + r, cy);
+    this.curveTo(cx + r, cy + k, cx + k, cy + r, cx, cy + r);
+    this.curveTo(cx - k, cy + r, cx - r, cy + k, cx - r, cy);
+    this.curveTo(cx - r, cy - k, cx - k, cy - r, cx, cy - r);
+    this.curveTo(cx + k, cy - r, cx + r, cy - k, cx + r, cy);
+    this.closePath();
+  }
+  curveTo(x1, y1, x2, y2, x3, y3) {
+    this.ops.push(`${fmt(x1)} ${fmt(y1)} ${fmt(x2)} ${fmt(y2)} ${fmt(x3)} ${fmt(y3)} c`);
+    this.hasPath = true;
+  }
+  /**
+   * 画一行轮廓化文本（ADR-0013：PDF 里没有字体资源，只有路径）。
+   *
+   * 传入的 `outline` 是**像素、y 向下**的路径数据（`outlineText()` 的产物），与页面坐标
+   * 同一套，所以这里不需要再翻转。`halo` 用同一条路径先描粗边再填色——与 SLD 的
+   * `halo` 语义一致（先描后填，避免边吃进字形里）。
+   */
+  text(outline) {
+    if (outline.halo) {
+      this.appendSvgPath(outline.path);
+      this.stroke({
+        color: outline.halo.color,
+        width: outline.halo.width * 2,
+        // 描边居中，两侧各半个宽度
+        opacity: outline.opacity ?? 1,
+        join: "round",
+        cap: "round"
+      });
+    }
+    this.appendSvgPath(outline.path);
+    this.fill({ color: outline.color, opacity: outline.opacity ?? 1, evenOdd: true });
+  }
+  /** 把 SVG 路径（只有 M/L/C/Z）翻译成 PDF 路径操作。 */
+  appendSvgPath(path) {
+    const tokens = path.match(/[MLCZmlcz]|-?\d*\.?\d+/g) ?? [];
+    let index = 0;
+    let command = "";
+    const next3 = () => Number(tokens[index++]);
+    while (index < tokens.length) {
+      const token = tokens[index];
+      if (/[MLCZmlcz]/.test(token)) {
+        command = token.toUpperCase();
+        index += 1;
+        if (command === "Z") {
+          this.closePath();
+          continue;
+        }
+      }
+      switch (command) {
+        case "M":
+          this.moveTo(next3(), next3());
+          command = "L";
+          break;
+        case "L":
+          this.lineTo(next3(), next3());
+          break;
+        case "C":
+          this.curveTo(next3(), next3(), next3(), next3(), next3(), next3());
+          break;
+        default:
+          index += 1;
+          break;
+      }
+    }
+  }
+  /* --------------------------------------- 绘制 --------------------------------------- */
+  fill(options) {
+    if (!this.hasPath) return;
+    this.applyOpacity(options.opacity ?? 1, options.opacity ?? 1, void 0, void 0);
+    const [r, g, b] = parseColor3(options.color);
+    this.ops.push(`${fmt(r)} ${fmt(g)} ${fmt(b)} rg`, options.evenOdd ? "f*" : "f");
+    this.hasPath = false;
+  }
+  stroke(options) {
+    if (!this.hasPath) return;
+    this.applyOpacity(options.opacity ?? 1, options.opacity ?? 1, options.dash, options.dashOffset);
+    const [r, g, b] = parseColor3(options.color);
+    this.ops.push(
+      `${fmt(r)} ${fmt(g)} ${fmt(b)} RG`,
+      `${fmt(Math.max(0, options.width))} w`,
+      `${options.join === "round" ? 1 : options.join === "bevel" ? 2 : 0} j`,
+      `${options.cap === "round" ? 1 : options.cap === "square" ? 2 : 0} J`,
+      "S"
+    );
+    this.hasPath = false;
+  }
+  fillAndStroke(fill, stroke) {
+    if (!this.hasPath) return;
+    this.applyOpacity(fill.opacity ?? 1, stroke.opacity ?? 1, stroke.dash, stroke.dashOffset);
+    const [fr, fg, fb] = parseColor3(fill.color);
+    const [sr, sg, sb] = parseColor3(stroke.color);
+    this.ops.push(
+      `${fmt(fr)} ${fmt(fg)} ${fmt(fb)} rg`,
+      `${fmt(sr)} ${fmt(sg)} ${fmt(sb)} RG`,
+      `${fmt(Math.max(0, stroke.width))} w`,
+      `${stroke.join === "round" ? 1 : stroke.join === "bevel" ? 2 : 0} j`,
+      `${stroke.cap === "round" ? 1 : stroke.cap === "square" ? 2 : 0} J`,
+      fill.evenOdd ? "B*" : "B"
+    );
+    this.hasPath = false;
+  }
+  /** 沿路径排版后的文本/旋转等用：`a b c d e f cm`（影响后续所有绘制）。 */
+  transform(a, b, c, d, e, f) {
+    this.ops.push("q", `${fmt(a)} ${fmt(b)} ${fmt(c)} ${fmt(d)} ${fmt(e)} ${fmt(f)} cm`);
+  }
+  restoreTransform() {
+    this.ops.push("Q");
+  }
+  /**
+   * 嵌入图像。JPEG 直通 `DCTDecode`（不重压缩，避免二次损失）；PNG 解压后按
+   * `FlateDecode + Predictor 15` 写入（PNG 的扫描线过滤与 PDF 的 PNG 预测器同一套）。
+   *
+   * **边界**：带 alpha 的 PNG 首版**丢弃 alpha**（栅格图层通常不透明），
+   * 需要真正的软掩码（SMask）时再扩展——不静默改成"看起来对但边缘有黑边"。
+   */
+  image(source, x, y, width, height) {
+    const kind = detectImage(source);
+    const name2 = `Im${this.images.length + 1}`;
+    this.images.push({ name: name2, data: kind.data, width: kind.width, height: kind.height, filter: kind.filter, ...kind.params ? { params: kind.params } : {} });
+    this.ops.push("q", `${fmt(width)} 0 0 ${fmt(-height)} ${fmt(x)} ${fmt(y + height)} cm`, `/${name2} Do`, "Q");
+  }
+  /* --------------------------------------- 输出 --------------------------------------- */
+  /** 内容流（未压缩）；`toBuffer()` 里再 deflate。 */
+  contentStream() {
+    return [...this.ops, "Q"].join("\n");
+  }
+  /**
+   * 生成完整 PDF 字节。
+   *
+   * 对象编号是**预留**的（catalog=1, pages=2, page=3, content=4, ExtGState 紧随其后），
+   * 这样页面里的 `/GsN N 0 R` 引用可以在写出对象之前就确定。没有 `/Info`：
+   * 元数据带创建时间会破坏"同一请求两次输出逐字节相同"的确定性。
+   */
+  toBuffer() {
+    const extg = [...this.graphicsStates.entries()];
+    const extgBase = 5;
+    const content = deflate2(Buffer.from(this.contentStream(), "latin1"));
+    const extgRefs = extg.map(([, name2], index) => `/${name2} ${extgBase + index} 0 R`).join(" ");
+    const bodies = [];
+    const extgCount = extg.length;
+    const imageBase = extgBase + extgCount;
+    const xobjectRefs = this.images.map((image, index) => `/${image.name} ${imageBase + index} 0 R`).join(" ");
+    bodies[0] = "<< /Type /Catalog /Pages 2 0 R >>";
+    bodies[1] = "<< /Type /Pages /Kids [3 0 R] /Count 1 >>";
+    bodies[2] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${fmt(this.widthPt)} ${fmt(this.heightPt)}] /Contents 4 0 R /Resources << /ExtGState << ${extgRefs} >>` + (xobjectRefs ? ` /XObject << ${xobjectRefs} >>` : "") + " >> >>";
+    bodies[3] = `<< /Length ${content.length} >>
+stream
+${content.toString("latin1")}
+endstream`;
+    extg.forEach(([body], index) => {
+      bodies[extgBase - 1 + index] = body;
+    });
+    this.images.forEach((image, index) => {
+      const colors = image.filter === "DCTDecode" ? 3 : 3;
+      bodies[imageBase - 1 + index] = `<< /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /${image.filter}` + (image.params ? ` /DecodeParms << ${image.params} >>` : "") + ` /Length ${image.data.length} >>
+stream
+${image.data.toString("latin1")}
+endstream`;
+      void colors;
+    });
+    const header = "%PDF-1.7\n%\xE2\xE3\xCF\xD3\n";
+    const parts = [header];
+    let offset = Buffer.byteLength(header, "latin1");
+    const offsets = [];
+    bodies.forEach((body, index) => {
+      const chunk = `${index + 1} 0 obj
+${body}
+endobj
+`;
+      offsets.push(offset);
+      parts.push(chunk);
+      offset += Buffer.byteLength(chunk, "latin1");
+    });
+    const xrefStart = offset;
+    const xrefLines = ["xref", `0 ${bodies.length + 1}`, "0000000000 65535 f "];
+    for (const position of offsets) xrefLines.push(`${String(position).padStart(10, "0")} 00000 n `);
+    parts.push(`${xrefLines.join("\n")}
+`);
+    parts.push(`trailer
+<< /Size ${bodies.length + 1} /Root 1 0 R >>
+startxref
+${xrefStart}
+%%EOF
+`);
+    return Buffer.from(parts.join(""), "latin1");
+  }
+  /* --------------------------------------- 内部 --------------------------------------- */
+  applyOpacity(fill, stroke, dash, dashOffset) {
+    const alpha = `${fmt(Math.min(1, Math.max(0, fill)))}/${fmt(Math.min(1, Math.max(0, stroke)))}`;
+    const dashKey = dash && dash.length > 0 ? dash.map((value) => fmt(value)).join(" ") : "";
+    if (alpha === "1/1" && dashKey === "") return;
+    const name2 = this.registerGraphicsState(`<< /Type /ExtGState /ca ${fmt(fill)} /CA ${fmt(stroke)}` + (dashKey ? ` /D [${dashKey}] ${fmt(dashOffset ?? 0)}` : "") + " >>");
+    this.ops.push(`/${name2} gs`);
+  }
+  registerGraphicsState(body) {
+    for (const [key, name3] of this.graphicsStates.entries()) {
+      if (key === body) return name3;
+    }
+    const name2 = `Gs${this.graphicsStates.size + 1}`;
+    this.graphicsStates.set(body, name2);
+    return name2;
+  }
+};
+function deflate2(input) {
+  return deflateSync(input);
+}
+function detectImage(source) {
+  if (source.length > 4 && source[0] === 255 && source[1] === 216) {
+    for (let index = 2; index + 9 < source.length; index += 1) {
+      if (source[index] !== 255) continue;
+      const marker = source[index + 1];
+      if (marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204) {
+        return {
+          data: source,
+          height: source.readUInt16BE(index + 5),
+          width: source.readUInt16BE(index + 7),
+          filter: "DCTDecode"
+        };
+      }
+    }
+    throw new PlatformError("JPEG \u91CC\u627E\u4E0D\u5230 SOF \u6BB5\uFF0C\u65E0\u6CD5\u786E\u5B9A\u5C3A\u5BF8\u3002", { kind: "validation", code: "ImageInvalid" });
+  }
+  if (source.length > 8 && source.readUInt32BE(0) === 2303741511) {
+    const width = source.readUInt32BE(16);
+    const height = source.readUInt32BE(20);
+    const bitDepth = source.readUInt8(24);
+    const colorType = source.readUInt8(25);
+    if (bitDepth !== 8) throw new PlatformError("\u53EA\u652F\u6301 8 \u4F4D PNG\u3002", { kind: "unsupported", code: "ImageBitDepth" });
+    if (colorType !== 2 && colorType !== 6) {
+      throw new PlatformError(`\u53EA\u652F\u6301 RGB/RGBA PNG\uFF08\u5F53\u524D colorType=${colorType}\uFF09\u3002`, { kind: "unsupported", code: "ImageColorType" });
+    }
+    const chunks = [];
+    let cursor = 8;
+    while (cursor + 8 <= source.length) {
+      const length = source.readUInt32BE(cursor);
+      const type = source.toString("latin1", cursor + 4, cursor + 8);
+      if (type === "IDAT") chunks.push(source.subarray(cursor + 8, cursor + 8 + length));
+      if (type === "IEND") break;
+      cursor += 12 + length;
+    }
+    const raw = inflateSync(Buffer.concat(chunks));
+    const channels = colorType === 6 ? 4 : 3;
+    return {
+      // RGBA 首版按 RGB 写（alpha 丢弃）：颜色通道与扫描线过滤都要重算，属 S4 后续项。
+      data: channels === 3 ? deflateSync(raw) : deflateSync(dropAlpha(raw, width, height)),
+      width,
+      height,
+      filter: "FlateDecode",
+      params: `/Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns ${width}`
+    };
+  }
+  throw new PlatformError("\u53EA\u652F\u6301 JPEG / PNG \u56FE\u50CF\u3002", { kind: "unsupported", code: "ImageFormat" });
+}
+function dropAlpha(raw, width, height) {
+  const rowBytes = width * 4 + 1;
+  const out = Buffer.alloc((width * 3 + 1) * height);
+  for (let row = 0; row < height; row += 1) {
+    const from = row * rowBytes;
+    const to = row * (width * 3 + 1);
+    out[to] = raw[from];
+    for (let pixel = 0; pixel < width; pixel += 1) {
+      out[to + 1 + pixel * 3] = raw[from + 1 + pixel * 4];
+      out[to + 2 + pixel * 3] = raw[from + 2 + pixel * 4];
+      out[to + 3 + pixel * 3] = raw[from + 3 + pixel * 4];
+    }
+  }
+  return out;
+}
+
+// packages/rendering/src/pdf-sink.ts
+init_src();
+
+// packages/rendering/src/text-outline.ts
+import { readFileSync as readFileSync2, existsSync as existsSync2 } from "node:fs";
+import { join as join9 } from "node:path";
+
+// packages/rendering/src/truetype.ts
+init_src();
+var TAG2 = (name2) => name2.charCodeAt(0) << 24 | name2.charCodeAt(1) << 16 | name2.charCodeAt(2) << 8 | name2.charCodeAt(3);
+var TTC_TAG = 1953784678;
+var TrueTypeFont = class {
+  unitsPerEm;
+  numGlyphs;
+  family;
+  /** 字符 → 字形号；命中不到返回 0（`.notdef`）。 */
+  glyphIndex;
+  /** 字形号 → 轮廓；空白字形返回 `{ path: '', advance }`。 */
+  glyph;
+  /** 字形号 → 原始轮廓点（字体单位、y 向上），供排版做逐字变换。 */
+  contours;
+  constructor(init2) {
+    this.unitsPerEm = init2.unitsPerEm;
+    this.numGlyphs = init2.numGlyphs;
+    if (init2.family) this.family = init2.family;
+    this.glyphIndex = init2.glyphIndex;
+    this.glyph = init2.glyph;
+    this.contours = init2.contours;
+  }
+  /** 按码位取轮廓；字体里没有该字符时返回 `.notdef` 的轮廓（与排版引擎一致）。 */
+  outline(codePoint) {
+    return this.glyph(this.glyphIndex(codePoint));
+  }
+};
+function readTables(data) {
+  let base = 0;
+  if (data.length >= 12 && data.readUInt32BE(0) === TTC_TAG) {
+    const count = data.readUInt32BE(8);
+    if (count < 1) throw new PlatformError("TTC \u5B57\u4F53\u91CC\u6CA1\u6709\u5B57\u4F53\u3002", { kind: "validation", code: "FontInvalid" });
+    base = data.readUInt32BE(12);
+  }
+  const version = data.readUInt32BE(base);
+  if (version === 1330926671) {
+    throw new PlatformError("CFF \u8F6E\u5ED3\uFF08OTTO\uFF09\u6682\u4E0D\u652F\u6301\uFF0C\u8BF7\u7528 TrueType \u5B57\u4F53\u6216\u56DE\u9000\u3002", {
+      kind: "unsupported",
+      code: "FontCffUnsupported"
+    });
+  }
+  const numTables = data.readUInt16BE(base + 4);
+  const tables = /* @__PURE__ */ new Map();
+  for (let index = 0; index < numTables; index += 1) {
+    const at = base + 12 + index * 16;
+    tables.set(data.readUInt32BE(at), { offset: data.readUInt32BE(at + 8), length: data.readUInt32BE(at + 12) });
+  }
+  const require6 = (name2) => {
+    const record = tables.get(TAG2(name2));
+    if (!record) {
+      throw new PlatformError(`\u5B57\u4F53\u7F3A\u5C11\u5FC5\u9700\u7684 '${name2}' \u8868\u3002`, { kind: "validation", code: "FontInvalid" });
+    }
+    return record;
+  };
+  const head = require6("head");
+  const maxp = require6("maxp");
+  const hhea = require6("hhea");
+  const unitsPerEm = data.readUInt16BE(head.offset + 18);
+  const indexToLocFormat = data.readInt16BE(head.offset + 50);
+  const numGlyphs = data.readUInt16BE(maxp.offset + 4);
+  const numberOfHMetrics = data.readUInt16BE(hhea.offset + 34);
+  if (unitsPerEm === 0) throw new PlatformError("\u5B57\u4F53 head.unitsPerEm \u4E3A 0\u3002", { kind: "validation", code: "FontInvalid" });
+  let family;
+  const nameTable = tables.get(TAG2("name"));
+  if (nameTable) {
+    try {
+      const count = data.readUInt16BE(nameTable.offset + 2);
+      const stringOffset = data.readUInt16BE(nameTable.offset + 4);
+      for (let index = 0; index < count; index += 1) {
+        const record = nameTable.offset + 6 + index * 12;
+        const platform = data.readUInt16BE(record);
+        const nameId = data.readUInt16BE(record + 6);
+        const length = data.readUInt16BE(record + 8);
+        const offset = data.readUInt16BE(record + 10);
+        if (nameId !== 1 || platform !== 3) continue;
+        const start = nameTable.offset + stringOffset + offset;
+        const raw = data.subarray(start, start + length);
+        family = Buffer.from(raw).swap16().toString("utf16le");
+        break;
+      }
+    } catch {
+      family = void 0;
+    }
+  }
+  return { data, base, tables, unitsPerEm, numGlyphs, indexToLocFormat, numberOfHMetrics, ...family ? { family } : {} };
+}
+function readCmap(font) {
+  const record = font.tables.get(TAG2("cmap"));
+  if (!record) return () => 0;
+  const { data } = font;
+  const count = data.readUInt16BE(record.offset + 2);
+  let bestFormat4;
+  let bestFormat12;
+  for (let index = 0; index < count; index += 1) {
+    const at = record.offset + 4 + index * 8;
+    const platform = data.readUInt16BE(at);
+    const encoding = data.readUInt16BE(at + 2);
+    const subtable = record.offset + data.readUInt32BE(at + 4);
+    const format = data.readUInt16BE(subtable);
+    if (format === 12 && (platform === 3 ? encoding === 10 : true)) bestFormat12 = subtable;
+    else if (format === 4 && (platform === 3 ? encoding === 1 : platform === 0)) bestFormat4 = subtable;
+  }
+  if (bestFormat12 !== void 0) {
+    const at = bestFormat12;
+    const groups = data.readUInt32BE(at + 12);
+    return (codePoint) => {
+      let low = 0;
+      let high = groups - 1;
+      while (low <= high) {
+        const middle = low + high >> 1;
+        const group = at + 16 + middle * 12;
+        const start = data.readUInt32BE(group);
+        const end = data.readUInt32BE(group + 4);
+        if (codePoint < start) high = middle - 1;
+        else if (codePoint > end) low = middle + 1;
+        else return data.readUInt32BE(group + 8) + (codePoint - start);
+      }
+      return 0;
+    };
+  }
+  if (bestFormat4 !== void 0) {
+    const at = bestFormat4;
+    const segCount = data.readUInt16BE(at + 6) / 2;
+    const endCodes = at + 14;
+    const startCodes = endCodes + segCount * 2 + 2;
+    const idDeltas = startCodes + segCount * 2;
+    const idRangeOffsets = idDeltas + segCount * 2;
+    return (codePoint) => {
+      if (codePoint > 65535) return 0;
+      for (let index = 0; index < segCount; index += 1) {
+        const end = data.readUInt16BE(endCodes + index * 2);
+        if (codePoint > end) continue;
+        const start = data.readUInt16BE(startCodes + index * 2);
+        if (codePoint < start) return 0;
+        const delta = data.readInt16BE(idDeltas + index * 2);
+        const rangeOffset = data.readUInt16BE(idRangeOffsets + index * 2);
+        if (rangeOffset === 0) return codePoint + delta & 65535;
+        const glyphAt = idRangeOffsets + index * 2 + rangeOffset + (codePoint - start) * 2;
+        if (glyphAt + 1 >= data.length) return 0;
+        const glyph = data.readUInt16BE(glyphAt);
+        return glyph === 0 ? 0 : glyph + delta & 65535;
+      }
+      return 0;
+    };
+  }
+  return () => 0;
+}
+function readAdvance(font, glyphId) {
+  const hmtx = font.tables.get(TAG2("hmtx"));
+  if (!hmtx) return 0;
+  const index = Math.min(glyphId, font.numberOfHMetrics - 1);
+  const at = hmtx.offset + index * 4;
+  return at + 2 <= font.data.length ? font.data.readUInt16BE(at) : 0;
+}
+var ON_CURVE = 1;
+var X_SHORT = 2;
+var Y_SHORT = 4;
+var REPEAT = 8;
+var X_SAME_OR_POSITIVE = 16;
+var Y_SAME_OR_POSITIVE = 32;
+function simpleGlyph(font, start) {
+  const { data } = font;
+  const contours = data.readInt16BE(start);
+  const endPoints = [];
+  let cursor = start + 10;
+  for (let index = 0; index < contours; index += 1) {
+    endPoints.push(data.readUInt16BE(cursor));
+    cursor += 2;
+  }
+  const instructionLength = data.readUInt16BE(cursor);
+  cursor += 2 + instructionLength;
+  const totalPoints = contours === 0 ? 0 : endPoints[endPoints.length - 1] + 1;
+  const flags = [];
+  while (flags.length < totalPoints) {
+    const flag = data.readUInt8(cursor);
+    cursor += 1;
+    flags.push(flag);
+    if (flag & REPEAT) {
+      const repeat = data.readUInt8(cursor);
+      cursor += 1;
+      for (let index = 0; index < repeat; index += 1) flags.push(flag);
+    }
+  }
+  const xs = [];
+  let value = 0;
+  for (const flag of flags) {
+    if (flag & X_SHORT) {
+      const delta = data.readUInt8(cursor);
+      cursor += 1;
+      value += flag & X_SAME_OR_POSITIVE ? delta : -delta;
+    } else if (!(flag & X_SAME_OR_POSITIVE)) {
+      value += data.readInt16BE(cursor);
+      cursor += 2;
+    }
+    xs.push(value);
+  }
+  const ys = [];
+  value = 0;
+  for (const flag of flags) {
+    if (flag & Y_SHORT) {
+      const delta = data.readUInt8(cursor);
+      cursor += 1;
+      value += flag & Y_SAME_OR_POSITIVE ? delta : -delta;
+    } else if (!(flag & Y_SAME_OR_POSITIVE)) {
+      value += data.readInt16BE(cursor);
+      cursor += 2;
+    }
+    ys.push(value);
+  }
+  const contoursPoints = [];
+  let from = 0;
+  for (const endPoint of endPoints) {
+    const points = [];
+    for (let index = from; index <= endPoint; index += 1) {
+      points.push({ x: xs[index] ?? 0, y: ys[index] ?? 0, onCurve: ((flags[index] ?? 0) & ON_CURVE) !== 0 });
+    }
+    contoursPoints.push(points);
+    from = endPoint + 1;
+  }
+  return contoursPoints;
+}
+function compositeGlyph(font, start, depth = 0) {
+  if (depth > 5) {
+    throw new PlatformError("\u590D\u5408\u5B57\u5F62\u5D4C\u5957\u8FC7\u6DF1\u3002", { kind: "validation", code: "FontInvalid" });
+  }
+  const { data } = font;
+  let cursor = start + 10;
+  const contours = [];
+  const f2dot14 = (at) => data.readInt16BE(at) / 16384;
+  const apply = (parts, dx, dy, a, b, c, d) => parts.map(
+    (contour) => contour.map((point) => ({
+      x: a * point.x + c * point.y + dx,
+      y: b * point.x + d * point.y + dy,
+      onCurve: point.onCurve
+    }))
+  );
+  for (; ; ) {
+    const flags = data.readUInt16BE(cursor);
+    const glyphIndex = data.readUInt16BE(cursor + 2);
+    cursor += 4;
+    const words = (flags & 1) !== 0;
+    const argsAreValues = (flags & 2) !== 0;
+    let arg1 = 0;
+    let arg2 = 0;
+    if (argsAreValues) {
+      arg1 = words ? data.readInt16BE(cursor) : data.readInt8(cursor);
+      arg2 = words ? data.readInt16BE(cursor + 2) : data.readInt8(cursor + 1);
+      cursor += words ? 4 : 2;
+    } else {
+      cursor += words ? 4 : 2;
+    }
+    let a = 1;
+    let b = 0;
+    let c = 0;
+    let d = 1;
+    if (flags & 8) {
+      a = d = f2dot14(cursor);
+      cursor += 2;
+    } else if (flags & 64) {
+      a = f2dot14(cursor);
+      d = f2dot14(cursor + 2);
+      cursor += 4;
+    } else if (flags & 128) {
+      a = f2dot14(cursor);
+      b = f2dot14(cursor + 2);
+      c = f2dot14(cursor + 4);
+      d = f2dot14(cursor + 6);
+      cursor += 8;
+    }
+    const child = glyphContours(font, glyphIndex, depth + 1);
+    contours.push(...apply(child, arg1, arg2, a, b, c, d));
+    if (!(flags & 32)) break;
+  }
+  return contours;
+}
+function glyphContours(font, glyphId, depth = 0) {
+  const loca = font.tables.get(TAG2("loca"));
+  const glyf = font.tables.get(TAG2("glyf"));
+  if (!loca || !glyf || glyphId >= font.numGlyphs) return [];
+  const shortFormat = font.indexToLocFormat === 0;
+  const read = (index) => shortFormat ? font.data.readUInt16BE(loca.offset + index * 2) * 2 : font.data.readUInt32BE(loca.offset + index * 4);
+  const begin = read(glyphId);
+  const end = read(glyphId + 1);
+  if (end <= begin) return [];
+  const start = glyf.offset + begin;
+  const contourCount = font.data.readInt16BE(start);
+  return contourCount >= 0 ? simpleGlyph(font, start) : compositeGlyph(font, start, depth);
+}
+function quadraticToCubic(from, control, to) {
+  const c1x = from.x + 2 / 3 * (control.x - from.x);
+  const c1y = from.y + 2 / 3 * (control.y - from.y);
+  const c2x = to.x + 2 / 3 * (control.x - to.x);
+  const c2y = to.y + 2 / 3 * (control.y - to.y);
+  return `C ${round2(c1x)} ${round2(c1y)} ${round2(c2x)} ${round2(c2y)} ${round2(to.x)} ${round2(to.y)}`;
+}
+var round2 = (value) => Math.round(value * 100) / 100;
+function contoursToPath(contours) {
+  const commands = [];
+  for (const contour of contours) {
+    if (contour.length === 0) continue;
+    const points = contour.filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
+    if (points.length === 0) continue;
+    let startIndex = points.findIndex((point) => point.onCurve);
+    let startPoint;
+    if (startIndex === -1) {
+      const first = points[0];
+      const second = points[1];
+      startPoint = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2, onCurve: true };
+      startIndex = 0;
+    } else {
+      startPoint = points[startIndex];
+    }
+    commands.push(`M ${round2(startPoint.x)} ${round2(startPoint.y)}`);
+    let previous = startPoint;
+    let control;
+    for (let step2 = 1; step2 <= points.length; step2 += 1) {
+      const current = points[(startIndex + step2) % points.length];
+      if (step2 === points.length && current === startPoint) break;
+      if (current.onCurve) {
+        if (control) {
+          commands.push(quadraticToCubic(previous, control, current));
+          control = void 0;
+        } else {
+          commands.push(`L ${round2(current.x)} ${round2(current.y)}`);
+        }
+        previous = current;
+      } else {
+        if (control) {
+          const middle = { x: (control.x + current.x) / 2, y: (control.y + current.y) / 2, onCurve: true };
+          commands.push(quadraticToCubic(previous, control, middle));
+          previous = middle;
+        }
+        control = current;
+      }
+    }
+    if (control) commands.push(quadraticToCubic(previous, control, startPoint));
+    commands.push("Z");
+  }
+  return commands.join(" ");
+}
+function loadTrueTypeFont(data) {
+  const font = readTables(data);
+  const index = readCmap(font);
+  const cache2 = /* @__PURE__ */ new Map();
+  const contourCache = /* @__PURE__ */ new Map();
+  return new TrueTypeFont({
+    unitsPerEm: font.unitsPerEm,
+    numGlyphs: font.numGlyphs,
+    ...font.family ? { family: font.family } : {},
+    glyphIndex: index,
+    contours: (glyphId) => {
+      const cachedContours = contourCache.get(glyphId);
+      if (cachedContours) return cachedContours;
+      const value = glyphContours(font, glyphId);
+      contourCache.set(glyphId, value);
+      return value;
+    },
+    glyph: (glyphId) => {
+      const cached = cache2.get(glyphId);
+      if (cached) return cached;
+      const contours = glyphContours(font, glyphId);
+      const path = contoursToPath(contours);
+      const points = contours.flat();
+      const outline = {
+        path,
+        advance: readAdvance(font, glyphId),
+        ...points.length > 0 ? {
+          bbox: [
+            Math.min(...points.map((point) => point.x)),
+            Math.min(...points.map((point) => point.y)),
+            Math.max(...points.map((point) => point.x)),
+            Math.max(...points.map((point) => point.y))
+          ]
+        } : {}
+      };
+      cache2.set(glyphId, outline);
+      return outline;
+    }
+  });
+}
+
+// packages/rendering/src/text-outline.ts
+function outlineText(font, text, options) {
+  const scale = options.size / font.unitsPerEm;
+  const spacing = options.letterSpacing ?? 0;
+  const rotation = (options.rotation ?? 0) * Math.PI / 180;
+  const cos = Math.cos(rotation);
+  const sin = Math.sin(rotation);
+  const glyphs = [...text].map((char) => {
+    const glyphId = font.glyphIndex(char.codePointAt(0));
+    return { glyphId, advance: font.glyph(glyphId).advance * scale };
+  });
+  const totalWidth = glyphs.reduce((sum2, glyph) => sum2 + glyph.advance, 0) + spacing * Math.max(0, glyphs.length - 1);
+  const anchor = options.anchor ?? "start";
+  let penX = anchor === "middle" ? -totalWidth / 2 : anchor === "end" ? -totalWidth : 0;
+  const contours = [];
+  for (const glyph of glyphs) {
+    const shift = penX;
+    const transform = (point) => {
+      const localX = point.x * scale + shift;
+      const localY = -point.y * scale;
+      return {
+        x: options.x + localX * cos - localY * sin,
+        y: options.y + localX * sin + localY * cos,
+        onCurve: point.onCurve
+      };
+    };
+    for (const contour of font.contours(glyph.glyphId)) {
+      contours.push(contour.map(transform));
+    }
+    penX += glyph.advance + spacing;
+  }
+  return { path: contoursToPath(contours), width: totalWidth, glyphs: glyphs.length };
+}
+var DEFAULT_PREFER = ["Arial", "Segoe UI", "Calibri", "DejaVu Sans", "Noto Sans", "Microsoft YaHei", "PingFang SC"];
+var FontRegistry = class {
+  directories;
+  prefer;
+  cache = /* @__PURE__ */ new Map();
+  files = /* @__PURE__ */ new Map();
+  constructor(options = {}) {
+    this.directories = options.directories ?? defaultFontDirs();
+    this.prefer = options.prefer ?? DEFAULT_PREFER;
+  }
+  /** 按族名取字体；命中不到时用首选列表兜底。返回 undefined 表示本机没有可用 TrueType。 */
+  resolve(family) {
+    for (const candidate of family ? [family, ...this.prefer] : this.prefer) {
+      const font = this.load(candidate);
+      if (font) return font;
+    }
+    return void 0;
+  }
+  load(family) {
+    const cached = this.cache.get(family);
+    if (cached !== void 0) return cached ?? void 0;
+    const file = this.findFile(family);
+    if (!file) {
+      this.cache.set(family, null);
+      return void 0;
+    }
+    try {
+      const font = loadTrueTypeFont(readFileSync2(file));
+      this.cache.set(family, font);
+      return font;
+    } catch {
+      this.cache.set(family, null);
+      return void 0;
+    }
+  }
+  /** 在字体目录里按"文件名包含族名（去空格、小写）"匹配；识别不了就返回 undefined。 */
+  findFile(family) {
+    const cached = this.files.get(family);
+    if (cached) return cached;
+    const needle = family.toLowerCase().replace(/[^a-z0-9]/g, "");
+    for (const directory of this.directories) {
+      if (!existsSync2(directory)) continue;
+      let entries2;
+      try {
+        entries2 = readDir(directory);
+      } catch {
+        continue;
+      }
+      for (const entry of entries2) {
+        const lower = entry.toLowerCase();
+        if (!lower.endsWith(".ttf")) continue;
+        if (!lower.replace(/[^a-z0-9]/g, "").includes(needle)) continue;
+        const full = join9(directory, entry);
+        this.files.set(family, full);
+        return full;
+      }
+    }
+    return void 0;
+  }
+};
+function defaultFontDirs() {
+  if (process.platform === "win32") {
+    const windows = process.env["WINDIR"] ?? "C:\\Windows";
+    return [join9(windows, "Fonts")];
+  }
+  if (process.platform === "darwin") return ["/System/Library/Fonts", "/Library/Fonts"];
+  return ["/usr/share/fonts", "/usr/local/share/fonts"];
+}
+function readDir(directory) {
+  const { readdirSync } = __require("node:fs");
+  return readdirSync(directory);
+}
+
+// packages/rendering/src/pdf-sink.ts
+var PdfSink = class {
+  page;
+  font;
+  lastText;
+  constructor(page, options = {}) {
+    this.page = page;
+    if (options.font) this.font = options.font;
+  }
+  /** 最近一次排版的文本（测试与后续 CMap/调试用）。 */
+  get lastOutlinedText() {
+    return this.lastText;
+  }
+  raw(fragment) {
+    void fragment;
+    throw new PlatformError("PDF \u540E\u7AEF\u4E0D\u652F\u6301 SVG \u4E13\u6709\u7247\u6BB5\uFF08raw\uFF09\u3002", {
+      kind: "unsupported",
+      code: "PdfRawFragment"
+    });
+  }
+  path(d, paint) {
+    this.withTransform(paint.transform, () => {
+      this.page.appendSvgPath(d);
+      this.applyPaint(paint);
+    });
+  }
+  polygon(points, paint) {
+    const pairs = points.trim().split(/\s+/).map((pair) => pair.split(",").map(Number));
+    const [first, ...rest] = pairs;
+    if (!first) return;
+    const commands = [`M ${first[0]} ${first[1]}`, ...rest.map((point) => `L ${point[0]} ${point[1]}`), "Z"];
+    this.withTransform(paint.transform, () => {
+      this.page.appendSvgPath(commands.join(" "));
+      this.applyPaint(paint);
+    });
+  }
+  circle(cx, cy, r, paint) {
+    this.withTransform(paint.transform, () => {
+      this.page.circle(cx, cy, r);
+      this.applyPaint(paint);
+    });
+  }
+  rect(x, y, width, height, paint) {
+    this.withTransform(paint.transform, () => {
+      this.page.rect(x, y, width, height);
+      this.applyPaint(paint);
+    });
+  }
+  line(x1, y1, x2, y2, paint) {
+    this.withTransform(paint.transform, () => {
+      this.page.moveTo(x1, y1);
+      this.page.lineTo(x2, y2);
+      this.applyPaint(paint);
+    });
+  }
+  image(href, x, y, width, height, opacity, extra) {
+    void extra;
+    const match = /^data:([^;,]+);base64,(.*)$/i.exec(href);
+    if (!match) {
+      throw new PlatformError("PDF \u540E\u7AEF\u53EA\u652F\u6301\u5185\u8054 base64 \u56FE\u50CF\uFF08\u5916\u90E8 URL \u9700\u5148\u6293\u53D6\u5E76\u5185\u8054\uFF09\u3002", {
+        kind: "unsupported",
+        code: "PdfImageNotInlined"
+      });
+    }
+    if (opacity < 1) {
+      throw new PlatformError("PDF \u540E\u7AEF\u7684\u534A\u900F\u660E\u56FE\u50CF\u9700\u8981 SMask\uFF0C\u5C1A\u672A\u5B9E\u73B0\u3002", {
+        kind: "unsupported",
+        code: "PdfImageOpacity"
+      });
+    }
+    this.page.image(Buffer.from(match[2], "base64"), x, y, width, height);
+  }
+  text(text) {
+    if (!this.font) {
+      throw new PlatformError("PDF \u540E\u7AEF\u6CA1\u6709\u53EF\u7528\u5B57\u4F53\uFF0C\u65E0\u6CD5\u8F6E\u5ED3\u5316\u6587\u672C\u3002", {
+        kind: "unsupported",
+        code: "PdfNoFont"
+      });
+    }
+    const plain = decodeXmlEntities(text.content.replace(/<[^>]+>/g, ""));
+    if (plain.trim() === "") return;
+    const size = text.size ?? 10;
+    let y = text.y ?? 0;
+    if (text.baseline === "middle" || text.baseline === "central") y += size * 0.35;
+    else if (text.baseline === "hanging" || text.baseline === "text-before-edge") y += size * 0.8;
+    const rotation = parseRotate(text.transform)?.angle ?? 0;
+    const outlined = outlineText(this.font, plain, {
+      x: text.x ?? 0,
+      y,
+      size,
+      ...text.anchor ? { anchor: text.anchor } : {},
+      ...rotation !== 0 ? { rotation } : {}
+    });
+    this.lastText = outlined;
+    this.page.text({
+      path: outlined.path,
+      color: text.fill ?? "#000000",
+      ...text.fillOpacity !== void 0 ? { opacity: text.fillOpacity } : {},
+      ...text.stroke ? { halo: { color: text.stroke.color, width: Math.max(0.1, text.stroke.width / 2) } } : {}
+    });
+  }
+  /** `VectorSink` 的契约里 finish 返回字符串；PDF 的结果在 `PdfPage.toBuffer()`。 */
+  finish() {
+    return "";
+  }
+  /** 应用 `transform="rotate(deg cx cy)"` / `translate(tx ty)`（属性顺序与 SVG 相反：先包后画）。 */
+  withTransform(transform, draw) {
+    const ops = parseTransforms(transform);
+    if (ops.length === 0) {
+      draw();
+      return;
+    }
+    for (const op of ops) {
+      if (op.kind === "rotate") {
+        const radians = op.angle * Math.PI / 180;
+        const cos = Math.cos(radians);
+        const sin = Math.sin(radians);
+        const cx = op.cx;
+        const cy = op.cy;
+        this.page.transform(cos, sin, -sin, cos, cx - cos * cx + sin * cy, cy - sin * cx - cos * cy);
+      } else {
+        this.page.transform(1, 0, 0, 1, op.tx, op.ty);
+      }
+    }
+    draw();
+    for (let index = 0; index < ops.length; index += 1) this.page.restoreTransform();
+  }
+  applyPaint(paint) {
+    const group = paint.opacity ?? 1;
+    const strokeOptions = paint.stroke ? {
+      color: paint.stroke.color,
+      width: paint.stroke.width,
+      opacity: paint.stroke.opacity * group,
+      ...paint.stroke.dash ? { dash: paint.stroke.dash } : {},
+      ...paint.stroke.dashOffset !== void 0 ? { dashOffset: paint.stroke.dashOffset } : {}
+    } : void 0;
+    if (paint.fill && strokeOptions) {
+      this.page.fillAndStroke(
+        { color: paint.fill.color, opacity: paint.fill.opacity * group, evenOdd: paint.fillRule === "evenodd" },
+        strokeOptions
+      );
+      return;
+    }
+    if (paint.fill) {
+      this.page.fill({ color: paint.fill.color, opacity: paint.fill.opacity * group, evenOdd: paint.fillRule === "evenodd" });
+      return;
+    }
+    if (strokeOptions) this.page.stroke(strokeOptions);
+  }
+};
+function decodeXmlEntities(value) {
+  return value.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+}
+function parseTransforms(transform) {
+  if (!transform) return [];
+  const ops = [];
+  for (const match of transform.matchAll(/(rotate|translate)\s*\(([^)]*)\)/g)) {
+    const numbers = match[2].split(/[\s,]+/).filter(Boolean).map(Number);
+    if (numbers.some((value) => !Number.isFinite(value))) continue;
+    if (match[1] === "rotate") {
+      ops.push({ kind: "rotate", angle: numbers[0] ?? 0, cx: numbers[1] ?? 0, cy: numbers[2] ?? 0 });
+    } else {
+      ops.push({ kind: "translate", tx: numbers[0] ?? 0, ty: numbers[1] ?? 0 });
+    }
+  }
+  return ops;
+}
+function parseRotate(transform) {
+  if (!transform) return void 0;
+  const match = /rotate\s*\(\s*(-?\d*\.?\d+)/.exec(transform);
+  if (!match) return void 0;
+  const angle = Number(match[1]);
+  return Number.isFinite(angle) ? { angle } : void 0;
+}
+
 // packages/rendering/src/svg-renderer.ts
 init_src();
 init_src();
@@ -96019,9 +97249,10 @@ var JPEG = "image/jpeg";
 var GIF = "image/gif";
 var TIFF = "image/tiff";
 var SVG = "image/svg+xml";
+var PDF = "application/pdf";
 var SvgMapRenderer = class {
   id = "svg";
-  formats = [PNG, JPEG, GIF, TIFF, "image/png; mode=8bit", "image/jpeg; quality=90"];
+  formats = [PNG, JPEG, GIF, TIFF, PDF, "image/png; mode=8bit", "image/jpeg; quality=90"];
   maxPixels;
   maxDimension;
   maxFeatures;
@@ -96030,6 +97261,8 @@ var SvgMapRenderer = class {
   allowRemoteGraphics;
   /** 绘制缓冲工厂：每次渲染新建一个，类型由装配方决定（ADR-0013 S4c）。 */
   sinkFactory;
+  pdfFont;
+  fonts;
   renderingOptions;
   semaphore;
   constructor(options = {}) {
@@ -96040,6 +97273,8 @@ var SvgMapRenderer = class {
     this.fontFamily = options.fontFamily ?? "DejaVu Sans, Arial, Microsoft YaHei, sans-serif";
     this.allowRemoteGraphics = options.allowRemoteGraphics ?? false;
     this.sinkFactory = options.sinkFactory ?? (() => new SvgSink());
+    if (options.pdfFont) this.pdfFont = options.pdfFont;
+    this.fonts = new FontRegistry();
     this.renderingOptions = options.renderingOptions;
     this.semaphore = new Semaphore(options.concurrency ?? 4);
   }
@@ -96054,28 +97289,18 @@ var SvgMapRenderer = class {
         ...context.dpi ? { dpi: context.dpi } : {}
       });
       const scale = projector.scaleDenominator();
+      const requested = normalizeFormat(context.format ?? PNG);
+      if (requested === PDF) {
+        return this.renderPdf(context, layers, projector, scale);
+      }
       const sink = this.sinkFactory();
-      const body = sink.items();
       if (!context.transparent) {
         const background = context.background ?? "#ffffff";
-        body.push(`<rect x="0" y="0" width="${context.width}" height="${context.height}" fill="${escapeXmlAttribute(background)}"/>`);
+        sink.rect(0, 0, context.width, context.height, { fill: { color: background, opacity: 1 }, minimal: true });
       }
-      let truncated = false;
-      const labelBudget = { remaining: this.maxLabels };
-      const allLabels = [];
-      for (const layer of layers) {
-        if (layer.minScale !== void 0 && scale < layer.minScale) continue;
-        if (layer.maxScale !== void 0 && scale >= layer.maxScale) continue;
-        const result = await this.renderLayer(layer, context, projector, scale, labelBudget);
-        body.push(...result.parts);
-        allLabels.push(...result.labels);
-        if (result.truncated) truncated = true;
-      }
-      if (allLabels.length > 0) {
-        body.push(...this.placeLabels(allLabels, labelBudget));
-      }
-      const svg = this.wrapSvg(context, body.join(""));
-      if (normalizeFormat(context.format ?? PNG) === SVG) {
+      const { truncated } = await this.emitMapContent(sink, layers, context, projector, scale);
+      const svg = this.wrapSvg(context, sink.finish());
+      if (requested === SVG) {
         return {
           data: Buffer.from(svg, "utf8"),
           contentType: SVG,
@@ -96087,12 +97312,61 @@ var SvgMapRenderer = class {
       const data = await this.encode(svg, context.format ?? PNG, context);
       return {
         data,
-        contentType: normalizeFormat(context.format ?? PNG),
+        contentType: requested,
         width: context.width,
         height: context.height,
         ...truncated ? { truncated: true } : {}
       };
     });
+  }
+  /** 逐层绘制 + 全局标注避让；SVG 与 PDF 共用同一条发射流水线（ADR-0013）。 */
+  async emitMapContent(sink, layers, context, projector, scale) {
+    let truncated = false;
+    const labelBudget = { remaining: this.maxLabels };
+    const allLabels = [];
+    for (const layer of layers) {
+      if (layer.minScale !== void 0 && scale < layer.minScale) continue;
+      if (layer.maxScale !== void 0 && scale >= layer.maxScale) continue;
+      const result = await this.renderLayer(layer, context, projector, scale, labelBudget, sink);
+      allLabels.push(...result.labels);
+      if (result.truncated) truncated = true;
+    }
+    if (allLabels.length > 0) this.placeLabels(allLabels, labelBudget, sink);
+    return { truncated };
+  }
+  /** PDF 输出：同一个绘制流水线 + `PdfSink`，坐标/DPI 与 SVG 后端一致。 */
+  async renderPdf(context, layers, projector, scale) {
+    const page = new PdfPage({
+      width: context.width,
+      height: context.height,
+      ...context.dpi ? { dpi: context.dpi } : {}
+    });
+    const font = this.pdfFont ?? this.fonts.resolve(this.fontFamily.split(",")[0]?.trim());
+    const sink = new PdfSink(page, { ...font ? { font } : {} });
+    if (context.rotation) {
+      const radians = context.rotation * Math.PI / 180;
+      const cos = Math.cos(radians);
+      const sin = Math.sin(radians);
+      const cx = context.width / 2;
+      const cy = context.height / 2;
+      page.transform(cos, sin, -sin, cos, cx - cos * cx + sin * cy, cy - sin * cx - cos * cy);
+    }
+    if (!context.transparent) {
+      sink.rect(0, 0, context.width, context.height, {
+        fill: { color: context.background ?? "#ffffff", opacity: 1 },
+        minimal: true
+      });
+    }
+    const { truncated } = await this.emitMapContent(sink, layers, context, projector, scale);
+    if (context.rotation) page.restoreTransform();
+    sink.finish();
+    return {
+      data: page.toBuffer(),
+      contentType: PDF,
+      width: context.width,
+      height: context.height,
+      ...truncated ? { truncated: true } : {}
+    };
   }
   async renderLegend(request) {
     const style = request.style;
@@ -96140,14 +97414,13 @@ var SvgMapRenderer = class {
     return { data, contentType: normalizeFormat(request.format || PNG), width, height };
   }
   /* ------------------------------------ layers -------------------------------------- */
-  async renderLayer(layer, context, projector, scale, labelBudget) {
-    const parts = [];
+  async renderLayer(layer, context, projector, scale, labelBudget, sink) {
     const style = layer.style;
     if (layer.image) {
-      parts.push(this.renderRasterImage(layer.image, layer.opacity ?? 1));
+      this.emitRasterImage(sink, layer.image, layer.opacity ?? 1, context);
     }
     if (!style || !Array.isArray(style.rules)) {
-      return { parts, truncated: false, labels: [] };
+      return { truncated: false, labels: [] };
     }
     const limit = Math.min(context.featureLimit ?? this.maxFeatures, this.maxFeatures);
     const features = layer.features.slice(0, limit);
@@ -96170,12 +97443,12 @@ var SvgMapRenderer = class {
             if (candidate) labels.push(candidate);
             continue;
           }
-          this.renderSymbolizer(symbolizer, target, projector, parts, groupOpacity);
+          this.renderSymbolizer(symbolizer, target, projector, sink, groupOpacity);
         }
       }
     }
     void labelBudget;
-    return { parts, truncated, labels };
+    return { truncated, labels };
   }
   async matchRule(rule, features, matchedAny) {
     if (rule.elseFilter) {
@@ -96238,7 +97511,7 @@ var SvgMapRenderer = class {
     return true;
   }
   /* --------------------------------- symbolizers ------------------------------------ */
-  renderSymbolizer(symbolizer, feature, projector, parts, groupOpacity) {
+  renderSymbolizer(symbolizer, feature, projector, sink, groupOpacity) {
     switch (symbolizer.kind) {
       case "polygon": {
         const path = geometryPath(feature.geometry, projector, true);
@@ -96246,7 +97519,7 @@ var SvgMapRenderer = class {
         const fill = resolveFill(symbolizer.fill, feature);
         const stroke = resolveStroke(symbolizer.stroke, feature);
         if (!fill && !stroke) return;
-        new SvgSink(parts).path(path, {
+        sink.path(path, {
           ...fill ? { fill } : {},
           ...stroke ? { stroke } : {},
           fillRule: "evenodd",
@@ -96260,7 +97533,7 @@ var SvgMapRenderer = class {
         const stroke = resolveStroke(symbolizer.stroke, feature);
         if (!stroke) return;
         const offset = symbolizer.perpendicularOffset ? ` transform="translate(0 ${-symbolizer.perpendicularOffset})"` : "";
-        new SvgSink(parts).path(path, { stroke, opacity: groupOpacity, ...offset ? { transform: offset } : {} });
+        sink.path(path, { stroke, opacity: groupOpacity, ...offset ? { transform: offset } : {} });
         return;
       }
       case "point": {
@@ -96269,7 +97542,7 @@ var SvgMapRenderer = class {
           for (const position of positions) {
             const [x, y] = projector.project(position[0], position[1]);
             if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-            parts.push(this.renderMarker(graphic, feature, x, y, groupOpacity));
+            this.emitMarker(sink, graphic, feature, x, y, groupOpacity);
           }
         }
         return;
@@ -96280,24 +97553,24 @@ var SvgMapRenderer = class {
         return;
     }
   }
-  renderMarker(graphic, feature, x, y, groupOpacity) {
+  emitMarker(sink, graphic, feature, x, y, groupOpacity) {
     const size = clamp3(resolveNumber(graphic.size, feature, 6), 1, 512);
     const rotation = resolveNumber(graphic.rotation, feature, 0);
     const displacement = graphic.displacement ?? [0, 0];
     const opacity = clamp3((graphic.opacity ?? 1) * groupOpacity, 0, 1);
     const cx = x + displacement[0];
     const cy = y - displacement[1];
-    const transform = rotation !== 0 ? ` transform="rotate(${round2(rotation)} ${round2(cx)} ${round2(cy)})"` : "";
+    const transform = rotation !== 0 ? ` transform="rotate(${round3(rotation)} ${round3(cx)} ${round3(cy)})"` : "";
     if (graphic.externalGraphic) {
       const href = graphic.externalGraphic.href;
       const allowed = href.startsWith("data:image/") || this.allowRemoteGraphics && /^https?:\/\//i.test(href);
-      if (!allowed) return "";
-      return `<image x="${round2(cx - size / 2)}" y="${round2(cy - size / 2)}" width="${round2(size)}" height="${round2(size)}" opacity="${round2(opacity)}" href="${escapeXmlAttribute(href)}"${transform}/>`;
+      if (!allowed) return;
+      sink.image(href, cx - size / 2, cy - size / 2, size, size, opacity, transform);
+      return;
     }
     const mark = graphic.mark ?? { wellKnownName: "circle" };
     const fill = resolveFill(mark.fill, feature);
     const stroke = resolveStroke(mark.stroke, feature);
-    const out = new SvgSink();
     const paint = {
       ...fill ? { fill } : {},
       ...stroke ? { stroke } : {},
@@ -96306,47 +97579,54 @@ var SvgMapRenderer = class {
     const half = size / 2;
     switch (mark.wellKnownName.toLowerCase()) {
       case "square":
-        out.rect(cx - half, cy - half, size, size, paint);
+        sink.rect(cx - half, cy - half, size, size, paint);
         break;
       case "triangle":
-        out.polygon(`${round2(cx)},${round2(cy - half)} ${round2(cx + half)},${round2(cy + half)} ${round2(cx - half)},${round2(cy + half)}`, paint);
+        sink.polygon(`${round3(cx)},${round3(cy - half)} ${round3(cx + half)},${round3(cy + half)} ${round3(cx - half)},${round3(cy + half)}`, paint);
         break;
       case "diamond":
-        out.polygon(`${round2(cx)},${round2(cy - half)} ${round2(cx + half)},${round2(cy)} ${round2(cx)},${round2(cy + half)} ${round2(cx - half)},${round2(cy)}`, paint);
+        sink.polygon(`${round3(cx)},${round3(cy - half)} ${round3(cx + half)},${round3(cy)} ${round3(cx)},${round3(cy + half)} ${round3(cx - half)},${round3(cy)}`, paint);
         break;
       case "star": {
         const points = [];
         for (let index = 0; index < 10; index += 1) {
           const radius = index % 2 === 0 ? half : half / 2.4;
           const angle = Math.PI / 5 * index - Math.PI / 2;
-          points.push(`${round2(cx + radius * Math.cos(angle))},${round2(cy + radius * Math.sin(angle))}`);
+          points.push(`${round3(cx + radius * Math.cos(angle))},${round3(cy + radius * Math.sin(angle))}`);
         }
-        out.polygon(points.join(" "), paint);
+        sink.polygon(points.join(" "), paint);
         break;
       }
       case "cross": {
-        const d = `M ${round2(cx - half)} ${round2(cy)} L ${round2(cx + half)} ${round2(cy)} M ${round2(cx)} ${round2(cy - half)} L ${round2(cx)} ${round2(cy + half)}`;
-        if (stroke) out.path(d, { stroke: { ...stroke, width: Math.max(1, stroke.width) }, omitFill: true, ...transform ? { transform } : {} });
-        else out.raw(`<path d="${d}" stroke="#000" stroke-width="1"${transform}/>`);
+        const d = `M ${round3(cx - half)} ${round3(cy)} L ${round3(cx + half)} ${round3(cy)} M ${round3(cx)} ${round3(cy - half)} L ${round3(cx)} ${round3(cy + half)}`;
+        if (stroke) sink.path(d, { stroke: { ...stroke, width: Math.max(1, stroke.width) }, omitFill: true, ...transform ? { transform } : {} });
+        else sink.path(d, { stroke: { color: "#000", opacity: 1, width: 1, join: "miter", cap: "butt" }, omitFill: true, ...transform ? { transform } : {} });
         break;
       }
       case "x": {
-        const d = `M ${round2(cx - half)} ${round2(cy - half)} L ${round2(cx + half)} ${round2(cy + half)} M ${round2(cx + half)} ${round2(cy - half)} L ${round2(cx - half)} ${round2(cy + half)}`;
-        if (stroke) out.path(d, { stroke, omitFill: true, ...transform ? { transform } : {} });
-        else out.raw(`<path d="${d}" stroke="#000" stroke-width="1"${transform}/>`);
+        const d = `M ${round3(cx - half)} ${round3(cy - half)} L ${round3(cx + half)} ${round3(cy + half)} M ${round3(cx + half)} ${round3(cy - half)} L ${round3(cx - half)} ${round3(cy + half)}`;
+        if (stroke) sink.path(d, { stroke, omitFill: true, ...transform ? { transform } : {} });
+        else sink.path(d, { stroke: { color: "#000", opacity: 1, width: 1, join: "miter", cap: "butt" }, omitFill: true, ...transform ? { transform } : {} });
         break;
       }
       default:
-        out.circle(cx, cy, half, paint);
+        sink.circle(cx, cy, half, paint);
         break;
     }
-    return out.finish();
   }
-  renderRasterImage(image, opacity) {
-    if (!image.data || image.data.length === 0) return "";
+  emitRasterImage(sink, image, opacity, context) {
+    if (!image.data || image.data.length === 0) return;
     const base64 = image.data.toString("base64");
     const contentType = image.contentType || PNG;
-    return `<image x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" opacity="${round2(clamp3(opacity, 0, 1))}" href="data:${escapeXmlAttribute(contentType)};base64,${base64}"/>`;
+    sink.image(
+      `data:${contentType};base64,${base64}`,
+      0,
+      0,
+      context.width,
+      context.height,
+      clamp3(opacity, 0, 1),
+      ' preserveAspectRatio="none"'
+    );
   }
   /* ------------------------------------ labels -------------------------------------- */
   buildLabelCandidate(symbolizer, feature, projector, rule) {
@@ -96425,9 +97705,8 @@ var SvgMapRenderer = class {
       return value === null || value === void 0 ? "" : String(value);
     });
   }
-  placeLabels(candidates, budget) {
+  placeLabels(candidates, budget, sink) {
     const placed = [];
-    const output = [];
     const boxOf = (candidate) => {
       const padding = candidate.spaceAround;
       const left = candidate.textAnchor === "start" ? candidate.x : candidate.textAnchor === "end" ? candidate.x - candidate.width : candidate.x - candidate.width / 2;
@@ -96447,9 +97726,8 @@ var SvgMapRenderer = class {
       if (!box) continue;
       placed.push(box);
       budget.remaining -= 1;
-      output.push(this.renderLabel(chosen));
+      this.renderLabel(chosen, sink);
     }
-    return output;
   }
   /**
    * 沿路径给重名标注找位置。
@@ -96486,7 +97764,7 @@ var SvgMapRenderer = class {
     }
     return null;
   }
-  renderLabel(candidate) {
+  renderLabel(candidate, sink) {
     if (candidate.followLine && candidate.path && candidate.path.length >= 2) {
       const lineHeight2 = candidate.size * 1.15;
       const glyphs = candidate.lines.flatMap((line, index) => {
@@ -96510,14 +97788,13 @@ var SvgMapRenderer = class {
       });
       if (glyphs.length > 0) {
         const glyphHalo = candidate.haloColor && candidate.haloRadius > 0 ? { color: candidate.haloColor, width: candidate.haloRadius * 2, opacity: candidate.haloOpacity, linejoin: "round", paintOrder: "stroke fill" } : void 0;
-        const sink2 = new SvgSink();
         for (const glyph of glyphs) {
-          sink2.text({
+          sink.text({
             content: escapeXmlText(glyph.char),
             x: glyph.x,
             y: glyph.y,
             // glyph 档：transform 紧跟 y（历史位置），不是末尾。
-            transform: `transform="rotate(${round2(glyph.angle)} ${round2(glyph.x)} ${round2(glyph.y)})"`,
+            transform: `transform="rotate(${round3(glyph.angle)} ${round3(glyph.x)} ${round3(glyph.y)})"`,
             family: candidate.family,
             size: candidate.size,
             weight: candidate.weight,
@@ -96530,12 +97807,11 @@ var SvgMapRenderer = class {
             profile: "glyph"
           });
         }
-        return sink2.finish();
+        return;
       }
     }
-    const transform = candidate.angle !== 0 ? ` transform="rotate(${round2(candidate.angle)} ${round2(candidate.x)} ${round2(candidate.y)})"` : "";
+    const transform = candidate.angle !== 0 ? ` transform="rotate(${round3(candidate.angle)} ${round3(candidate.x)} ${round3(candidate.y)})"` : "";
     const haloStroke = candidate.haloColor && candidate.haloRadius > 0 ? { color: candidate.haloColor, width: candidate.haloRadius * 2, opacity: candidate.haloOpacity, linejoin: "round", paintOrder: "stroke fill" } : void 0;
-    const sink = new SvgSink();
     const labelStyle = {
       family: candidate.family,
       size: candidate.size,
@@ -96550,15 +97826,24 @@ var SvgMapRenderer = class {
     };
     if (candidate.lines.length === 1) {
       sink.text({ ...labelStyle, content: escapeXmlText(candidate.lines[0]), x: candidate.x, y: candidate.y });
-      return sink.finish();
+      return;
     }
     const lineHeight = candidate.size * 1.15;
-    const tspanX = candidate.textAnchor === "middle" ? round2(candidate.x) : round2(candidate.x);
-    const spans = candidate.lines.map(
-      (line, index) => `<tspan x="${tspanX}" dy="${index === 0 ? round2(-(candidate.lines.length - 1) * lineHeight) : round2(lineHeight)}">${escapeXmlText(line)}</tspan>`
-    ).join("");
-    sink.text({ ...labelStyle, content: spans });
-    return sink.finish();
+    if (sink instanceof SvgSink) {
+      const spans = candidate.lines.map(
+        (line, index) => `<tspan x="${round3(candidate.x)}" dy="${index === 0 ? round3(-(candidate.lines.length - 1) * lineHeight) : round3(lineHeight)}">${escapeXmlText(line)}</tspan>`
+      ).join("");
+      sink.text({ ...labelStyle, content: spans });
+      return;
+    }
+    candidate.lines.forEach((line, index) => {
+      sink.text({
+        ...labelStyle,
+        content: escapeXmlText(line),
+        x: candidate.x,
+        y: candidate.y + (index - (candidate.lines.length - 1) / 2) * lineHeight
+      });
+    });
   }
   /* ------------------------------------ legend -------------------------------------- */
   legendSample(symbolizers, x, y) {
@@ -96690,9 +97975,10 @@ function normalizeFormat(format) {
   if (base === "image/gif") return GIF;
   if (base === "image/tiff" || base === "image/tif") return TIFF;
   if (base === "image/svg+xml" || base === "image/svg") return SVG;
+  if (base === "application/pdf") return PDF;
   return PNG;
 }
-function round2(value) {
+function round3(value) {
   return Math.round(value * 100) / 100;
 }
 function geometryPath(geometry, projector, close) {
@@ -96704,7 +97990,7 @@ function geometryPath(geometry, projector, close) {
     ring.forEach((position, index) => {
       const [x, y] = projector.project(position[0], position[1]);
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      commands.push(`${index === 0 ? "M" : "L"} ${round2(x)} ${round2(y)}`);
+      commands.push(`${index === 0 ? "M" : "L"} ${round3(x)} ${round3(y)}`);
     });
     if (closed && commands.length > 0) commands.push("Z");
     return commands.join(" ");
@@ -96830,21 +98116,21 @@ function describeRule(rule) {
 // packages/rendering/src/fonts.ts
 import { readdir as readdir7, readFile as readFile10, stat as stat11 } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join as join9 } from "node:path";
+import { join as join10 } from "node:path";
 var cache;
 function defaultFontDirectories() {
   if (process.platform === "win32") {
     const windows = process.env["WINDIR"] ?? "C:\\Windows";
     const local = process.env["LOCALAPPDATA"];
     return [
-      join9(windows, "Fonts"),
-      ...local ? [join9(local, "Microsoft", "Windows", "Fonts")] : []
+      join10(windows, "Fonts"),
+      ...local ? [join10(local, "Microsoft", "Windows", "Fonts")] : []
     ];
   }
   if (process.platform === "darwin") {
-    return ["/System/Library/Fonts", "/Library/Fonts", join9(homedir(), "Library", "Fonts")];
+    return ["/System/Library/Fonts", "/Library/Fonts", join10(homedir(), "Library", "Fonts")];
   }
-  return ["/usr/share/fonts", "/usr/local/share/fonts", join9(homedir(), ".fonts"), join9(homedir(), ".local", "share", "fonts")];
+  return ["/usr/share/fonts", "/usr/local/share/fonts", join10(homedir(), ".fonts"), join10(homedir(), ".local", "share", "fonts")];
 }
 async function listFontFamilies(options = {}) {
   const ttl = options.ttlMs ?? 6e5;
@@ -96872,7 +98158,7 @@ async function collectFontFiles(directory, collected, depth) {
     return;
   }
   for (const entry of entries2) {
-    const full = join9(directory, entry.name);
+    const full = join10(directory, entry.name);
     if (entry.isDirectory()) {
       await collectFontFiles(full, collected, depth + 1);
       continue;
@@ -96979,12 +98265,6 @@ async function applyWatermark(image, options) {
       return await pipeline.png().toBuffer();
   }
 }
-
-// packages/rendering/src/truetype.ts
-init_src();
-
-// packages/rendering/src/pdf-sink.ts
-init_src();
 
 // packages/security/src/store.ts
 import { randomBytes as randomBytes3, scrypt as scryptCallback, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
@@ -97102,7 +98382,7 @@ function passwordDaysRemaining(user, policy, now = /* @__PURE__ */ new Date()) {
 init_src();
 import { promisify } from "node:util";
 import { mkdir as mkdir2, readFile as readFile11, rename as rename4, writeFile as writeFile4 } from "node:fs/promises";
-import { dirname as dirname2, join as join10, resolve as resolve11 } from "node:path";
+import { dirname as dirname2, join as join11, resolve as resolve11 } from "node:path";
 var scrypt = promisify(scryptCallback);
 var DEFAULT_SECURITY = {
   enabled: true,
@@ -97138,7 +98418,7 @@ var SecurityStore = class {
   writeChains = /* @__PURE__ */ new Map();
   loaded = false;
   constructor(options) {
-    this.dataDir = join10(resolve11(options.dataDir), "global", "security");
+    this.dataDir = join11(resolve11(options.dataDir), "global", "security");
     this.logger = options.logger ?? createNullLogger();
   }
   async load() {
@@ -97417,7 +98697,7 @@ var SecurityStore = class {
   /* ------------------------------------ internals ----------------------------------- */
   async readFile(name2) {
     try {
-      const raw = await readFile11(join10(this.dataDir, name2), "utf8");
+      const raw = await readFile11(join11(this.dataDir, name2), "utf8");
       return JSON.parse(raw);
     } catch (error) {
       if (error.code === "ENOENT") return void 0;
@@ -97437,7 +98717,7 @@ var SecurityStore = class {
    *  - 同一文件串行写入。并发 rename 的最后赢家不确定，可能把后写的旧快照盖上去。
    */
   async writeFile(name2, payload) {
-    const target = join10(this.dataDir, name2);
+    const target = join11(this.dataDir, name2);
     const previous = this.writeChains.get(target) ?? Promise.resolve();
     const next3 = previous.catch(() => void 0).then(async () => {
       await mkdir2(dirname2(target), { recursive: true });
@@ -97491,30 +98771,34 @@ async function verifyPassword(password, stored) {
 
 // packages/security/src/sessions.ts
 import { createHash as createHash2, randomBytes as randomBytes4 } from "node:crypto";
-function digest(token) {
+var MIN_SESSION_TTL_MS = 6e4;
+var DEFAULT_SESSION_TTL_MS = 8 * 60 * 6e4;
+var DEFAULT_MAX_SESSIONS = 1e4;
+function digestSessionToken(token) {
   return createHash2("sha256").update(token).digest("hex");
 }
-function randomToken(bytes = 32) {
+function generateSessionToken(bytes = 32) {
   return randomBytes4(bytes).toString("base64url");
 }
 var SessionStore = class {
+  id = "memory";
   sessions = /* @__PURE__ */ new Map();
   ttlMs;
   maxSessions;
   clock;
   constructor(options = {}) {
-    this.ttlMs = Math.max(6e4, options.ttlMs ?? 8 * 60 * 6e4);
-    this.maxSessions = Math.max(1, options.maxSessions ?? 1e4);
+    this.ttlMs = Math.max(MIN_SESSION_TTL_MS, options.ttlMs ?? DEFAULT_SESSION_TTL_MS);
+    this.maxSessions = Math.max(1, options.maxSessions ?? DEFAULT_MAX_SESSIONS);
     this.clock = options.clock ?? (() => Date.now());
   }
-  create(username, fingerprint = "") {
+  async create(username, fingerprint = "") {
     this.purgeExpired();
     if (this.sessions.size >= this.maxSessions) this.evictOldest();
-    const token = randomToken();
-    const csrf = randomToken(16);
+    const token = generateSessionToken();
+    const csrf = generateSessionToken(16);
     const now = this.clock();
     const record = {
-      id: digest(token),
+      id: digestSessionToken(token),
       username,
       csrf,
       createdAt: now,
@@ -97525,9 +98809,9 @@ var SessionStore = class {
     return { token, csrf, expiresAt: record.expiresAt };
   }
   /** 解析令牌；过期或不存在的都返回 undefined（顺手清掉过期的）。 */
-  resolve(token) {
+  async resolve(token) {
     if (!token) return void 0;
-    const record = this.sessions.get(digest(token));
+    const record = this.sessions.get(digestSessionToken(token));
     if (!record) return void 0;
     if (record.expiresAt <= this.clock()) {
       this.sessions.delete(record.id);
@@ -97535,11 +98819,11 @@ var SessionStore = class {
     }
     return record;
   }
-  revoke(token) {
-    return this.sessions.delete(digest(token));
+  async revoke(token) {
+    return this.sessions.delete(digestSessionToken(token));
   }
   /** 改密/禁用账号时调用：让该用户的全部会话立刻失效。 */
-  revokeUser(username) {
+  async revokeUser(username) {
     let removed = 0;
     for (const [id, record] of this.sessions) {
       if (record.username !== username) continue;
@@ -97548,12 +98832,11 @@ var SessionStore = class {
     }
     return removed;
   }
-  size() {
+  async size() {
     this.purgeExpired();
     return this.sessions.size;
   }
-  /** 仅供测试/诊断：会话元数据（不含令牌与 CSRF）。 */
-  list() {
+  async list() {
     return [...this.sessions.values()].map((record) => ({
       username: record.username,
       createdAt: record.createdAt,
@@ -97590,7 +98873,7 @@ var SecurityService = class {
     this.sessions = options.sessions ?? new SessionStore();
     void options.auditCapacity;
   }
-  /** 会话仓库（HTTP 层做登录/登出用）。 */
+  /** 会话仓库（HTTP 层做登录/登出用；`close` 由生命周期在停止时调用）。 */
   get sessionStore() {
     return this.sessions;
   }
@@ -97671,24 +98954,24 @@ var SecurityService = class {
   async login(username, password) {
     const principal = await this.verifyCredentials(username, password);
     if (!principal) return null;
-    const issued = this.sessions.create(principal.name, this.credentialFingerprint(principal.name));
+    const issued = await this.sessions.create(principal.name, this.credentialFingerprint(principal.name));
     this.audit({ actor: principal.name, action: "login", outcome: "allow", details: { via: "session" } });
     return { ...issued, principal };
   }
   /** 会话 → 主体；账号被禁用或删除时立刻失效（不只看令牌是否过期）。 */
-  resolveSession(token) {
-    const record = this.sessions.resolve(token);
+  async resolveSession(token) {
+    const record = await this.sessions.resolve(token);
     if (!record) return null;
     const user = this.securityStore.current().users.find(
       (entry) => entry.name === record.username && entry.enabled !== false
     );
     if (!user) {
-      this.sessions.revoke(token);
+      await this.sessions.revoke(token);
       this.audit({ actor: record.username, action: "login", outcome: "failure", details: { reason: "session user disabled" } });
       return null;
     }
     if (record.fingerprint !== this.credentialFingerprint(record.username)) {
-      this.sessions.revoke(token);
+      await this.sessions.revoke(token);
       this.audit({ actor: record.username, action: "login", outcome: "failure", details: { reason: "credentials changed" } });
       return null;
     }
@@ -97702,10 +98985,10 @@ var SecurityService = class {
       }
     };
   }
-  logoutSession(token) {
+  async logoutSession(token) {
     if (!token) return false;
-    const record = this.sessions.resolve(token);
-    const removed = this.sessions.revoke(token);
+    const record = await this.sessions.resolve(token);
+    const removed = await this.sessions.revoke(token);
     if (removed && record) this.audit({ actor: record.username, action: "logout", outcome: "allow" });
     return removed;
   }
@@ -97857,6 +99140,275 @@ function specificity(rule) {
   return (rule.layer ? 8 : 0) + (rule.workspace ? 4 : 0) + (rule.service && rule.service !== "*" ? 2 : 0) + (rule.operation && rule.operation !== "*" ? 1 : 0);
 }
 
+// packages/security/src/filter-chains.ts
+init_src();
+import { mkdir as mkdir3, readFile as readFile12, rename as rename5, writeFile as writeFile5 } from "node:fs/promises";
+import { dirname as dirname3 } from "node:path";
+var FILTER_CHAIN_FILTERS = ["basic", "bearer", "apikey", "session", "anonymous"];
+var NAME_PATTERN2 = /^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/;
+var ALLOWED_FIELDS = /* @__PURE__ */ new Set(["name", "patterns", "filters", "disabled", "position", "description"]);
+function normalizeFilterChainPath(urlOrPath) {
+  const withoutQuery = urlOrPath.split("?")[0] ?? "/";
+  let path = withoutQuery;
+  if (path === "/geoserver") path = "/";
+  else if (path.startsWith("/geoserver/")) path = path.slice("/geoserver".length);
+  if (!path.startsWith("/")) path = `/${path}`;
+  return path;
+}
+function matchFilterChainPattern(pattern, path) {
+  const regex = filterChainPatternRegex(pattern);
+  return regex.test(path);
+}
+var patternCache = /* @__PURE__ */ new Map();
+function filterChainPatternRegex(pattern) {
+  const cached = patternCache.get(pattern);
+  if (cached) return cached;
+  let source;
+  if (pattern === "/**") {
+    source = "^/.*$";
+  } else if (pattern.endsWith("/**")) {
+    const prefix = pattern.slice(0, -3);
+    source = `^${antToRegex(prefix)}(?:/.*)?$`;
+  } else {
+    source = `^${antToRegex(pattern)}$`;
+  }
+  const regex = new RegExp(source);
+  if (patternCache.size < 1e3) patternCache.set(pattern, regex);
+  return regex;
+}
+function antToRegex(pattern) {
+  let output = "";
+  for (let index = 0; index < pattern.length; index += 1) {
+    const char = pattern[index];
+    if (char === "*") {
+      if (pattern[index + 1] === "*") {
+        output += ".*";
+        index += 1;
+      } else {
+        output += "[^/]*";
+      }
+      continue;
+    }
+    if (char === "?") {
+      output += "[^/]";
+      continue;
+    }
+    output += char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+  return output;
+}
+var FilterChainService = class {
+  filePath;
+  logger;
+  /** 保持插入顺序（同名更新不改变原始位置）。 */
+  chains = /* @__PURE__ */ new Map();
+  constructor(options) {
+    this.filePath = options.filePath;
+    this.logger = options.logger ?? createNullLogger();
+  }
+  /** 启动时读取持久化文件并注册；坏数据直接抛错，不静默跳过。 */
+  async load() {
+    let raw;
+    try {
+      raw = await readFile12(this.filePath, "utf8");
+    } catch (error) {
+      if (error.code === "ENOENT") return;
+      throw error;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (error) {
+      throw new PlatformError(
+        `\u8FC7\u6EE4\u5668\u94FE\u6587\u4EF6 '${this.filePath}' \u4E0D\u662F\u5408\u6CD5 JSON\uFF1A${error instanceof Error ? error.message : String(error)}`,
+        { kind: "validation", code: "NoApplicableCode" }
+      );
+    }
+    for (const entry of parsed.filterChains ?? []) {
+      const normalized = normalizeFilterChain(entry, { forcedName: void 0 });
+      if (this.chains.has(normalized.name)) {
+        throw new PlatformError(`\u8FC7\u6EE4\u5668\u94FE\u6587\u4EF6\u91CC\u51FA\u73B0\u91CD\u590D\u7684\u540D\u79F0 '${normalized.name}'\u3002`, {
+          kind: "validation",
+          code: "NoApplicableCode"
+        });
+      }
+      this.chains.set(normalized.name, normalized);
+    }
+    this.logger.info({ count: this.chains.size }, "Loaded filter chains");
+  }
+  list() {
+    return [...this.chains.values()];
+  }
+  get(name2) {
+    const chain = this.chains.get(name2);
+    if (!chain) throw notFoundError(`Filter chain '${name2}' not found.`);
+    return chain;
+  }
+  /** 按 position 升序（同位置保持创建顺序）返回启用链。 */
+  ordered() {
+    return [...this.chains.values()].map((chain, order) => ({ chain, order })).filter((entry) => !entry.chain.disabled).sort((left, right) => left.chain.position - right.chain.position || left.order - right.order).map((entry) => entry.chain);
+  }
+  /**
+   * 找到请求路径命中的第一条启用链；没有命中返回 undefined（走默认管线）。
+   */
+  match(urlOrPath) {
+    const path = normalizeFilterChainPath(urlOrPath);
+    for (const chain of this.ordered()) {
+      if (chain.patterns.some((pattern) => matchFilterChainPattern(pattern, path))) return chain;
+    }
+    return void 0;
+  }
+  async create(input) {
+    const rawName = input.name;
+    if (typeof rawName !== "string" || rawName.trim() === "") {
+      throw validationError("\u8FC7\u6EE4\u5668\u94FE\u5FC5\u987B\u63D0\u4F9B 'name'\u3002", "name");
+    }
+    const name2 = rawName.trim();
+    if (this.chains.has(name2)) throw conflictError(`Filter chain '${name2}' already exists.`);
+    const definition = normalizeFilterChain(input, { forcedName: name2 });
+    this.chains.set(name2, definition);
+    await this.persist();
+    return definition;
+  }
+  async update(name2, input) {
+    if (!this.chains.has(name2)) throw notFoundError(`Filter chain '${name2}' not found.`);
+    const definition = normalizeFilterChain(input, { forcedName: name2 });
+    this.chains.set(name2, definition);
+    await this.persist();
+    return definition;
+  }
+  async remove(name2) {
+    if (!this.chains.has(name2)) throw notFoundError(`Filter chain '${name2}' not found.`);
+    this.chains.delete(name2);
+    await this.persist();
+  }
+  /* ------------------------------------ internals ----------------------------------- */
+  async persist() {
+    const payload = { version: 1, filterChains: [...this.chains.values()] };
+    await mkdir3(dirname3(this.filePath), { recursive: true });
+    const temporary = `${this.filePath}.tmp`;
+    await writeFile5(temporary, `${JSON.stringify(payload, null, 2)}
+`, "utf8");
+    await rename5(temporary, this.filePath);
+  }
+};
+function normalizeFilterChain(input, options) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw validationError("\u8FC7\u6EE4\u5668\u94FE\u5B9A\u4E49\u5FC5\u987B\u662F JSON \u5BF9\u8C61\u3002", "filterChain");
+  }
+  for (const key of Object.keys(input)) {
+    if (!ALLOWED_FIELDS.has(key)) {
+      throw validationError(
+        `\u8FC7\u6EE4\u5668\u94FE\u4E0D\u652F\u6301\u5B57\u6BB5 '${key}'\uFF1B\u5141\u8BB8\u7684\u5B57\u6BB5\uFF1A${[...ALLOWED_FIELDS].join(", ")}\u3002`,
+        key
+      );
+    }
+  }
+  if (options.forcedName !== void 0 && input.name !== void 0) {
+    if (typeof input.name !== "string" || input.name.trim() !== options.forcedName) {
+      throw validationError(
+        `\u8BF7\u6C42\u4F53\u91CC\u7684 name '${String(input.name)}' \u4E0E\u8DEF\u5F84\u4E2D\u7684 '${options.forcedName}' \u4E0D\u4E00\u81F4\u3002`,
+        "name"
+      );
+    }
+  }
+  const rawName = options.forcedName ?? input.name;
+  if (typeof rawName !== "string" || !NAME_PATTERN2.test(rawName)) {
+    throw validationError(
+      `\u8FC7\u6EE4\u5668\u94FE\u540D '${String(rawName)}' \u975E\u6CD5\uFF1A\u9700\u5339\u914D ${NAME_PATTERN2}\uFF081-64 \u4E2A\u5B57\u7B26\uFF0C\u5B57\u6BCD/\u6570\u5B57/\u4E0B\u5212\u7EBF/\u70B9/\u8FDE\u5B57\u7B26\uFF09\u3002`,
+      "name"
+    );
+  }
+  const name2 = rawName;
+  const rawPatterns = input.patterns;
+  let patterns;
+  const patternList = rawPatterns && !Array.isArray(rawPatterns) && typeof rawPatterns === "object" ? rawPatterns.string : rawPatterns;
+  if (!Array.isArray(patternList) || patternList.length === 0) {
+    throw validationError(`\u8FC7\u6EE4\u5668\u94FE '${name2}' \u5FC5\u987B\u63D0\u4F9B\u975E\u7A7A\u7684 patterns \u6570\u7EC4\u3002`, "patterns");
+  }
+  if (patternList.length > 64) {
+    throw validationError(`\u8FC7\u6EE4\u5668\u94FE '${name2}' \u7684 patterns \u6700\u591A 64 \u6761\u3002`, "patterns");
+  }
+  patterns = patternList.map((pattern, index) => {
+    if (typeof pattern !== "string") {
+      throw validationError(`\u8FC7\u6EE4\u5668\u94FE '${name2}' \u7684 patterns[${index}] \u5FC5\u987B\u662F\u5B57\u7B26\u4E32\u3002`, "patterns");
+    }
+    const trimmed = pattern.trim();
+    if (trimmed === "" || !trimmed.startsWith("/")) {
+      throw validationError(
+        `\u8FC7\u6EE4\u5668\u94FE '${name2}' \u7684 pattern '${pattern}' \u5FC5\u987B\u4EE5 '/' \u5F00\u5934\uFF08\u76F8\u5BF9 /geoserver \u7684\u8DEF\u5F84\uFF09\u3002`,
+        "patterns"
+      );
+    }
+    if (trimmed.length > 256 || /[\u0000-\u001f\u007f\s]/.test(trimmed)) {
+      throw validationError(
+        `\u8FC7\u6EE4\u5668\u94FE '${name2}' \u7684 pattern '${pattern}' \u542B\u6709\u7A7A\u767D/\u63A7\u5236\u5B57\u7B26\u6216\u8D85\u8FC7 256 \u5B57\u7B26\u3002`,
+        "patterns"
+      );
+    }
+    filterChainPatternRegex(trimmed);
+    return trimmed;
+  });
+  const rawFilters = input.filters;
+  const filterList = rawFilters && !Array.isArray(rawFilters) && typeof rawFilters === "object" ? rawFilters.string : rawFilters;
+  if (!Array.isArray(filterList) || filterList.length === 0) {
+    throw validationError(
+      `\u8FC7\u6EE4\u5668\u94FE '${name2}' \u5FC5\u987B\u63D0\u4F9B\u975E\u7A7A\u7684 filters \u6570\u7EC4\uFF08\u652F\u6301\uFF1A${FILTER_CHAIN_FILTERS.join(", ")}\uFF09\u3002`,
+      "filters"
+    );
+  }
+  const filters = [];
+  for (const entry of filterList) {
+    if (typeof entry !== "string") {
+      throw validationError(`\u8FC7\u6EE4\u5668\u94FE '${name2}' \u7684 filters \u53EA\u80FD\u5305\u542B\u5B57\u7B26\u4E32\u3002`, "filters");
+    }
+    const normalized = entry.trim().toLowerCase();
+    if (!FILTER_CHAIN_FILTERS.includes(normalized)) {
+      throw validationError(
+        `\u8FC7\u6EE4\u5668\u94FE '${name2}' \u542B\u672A\u77E5\u8FC7\u6EE4\u5668 '${entry}'\uFF1B\u652F\u6301\uFF1A${FILTER_CHAIN_FILTERS.join(", ")}\u3002`,
+        "filters"
+      );
+    }
+    if (filters.includes(normalized)) {
+      throw validationError(`\u8FC7\u6EE4\u5668\u94FE '${name2}' \u7684 filters \u542B\u91CD\u590D\u9879 '${normalized}'\u3002`, "filters");
+    }
+    filters.push(normalized);
+  }
+  let disabled = false;
+  if (input.disabled !== void 0) {
+    if (typeof input.disabled !== "boolean") {
+      throw validationError(`\u8FC7\u6EE4\u5668\u94FE '${name2}' \u7684 disabled \u5FC5\u987B\u662F\u5E03\u5C14\u503C\u3002`, "disabled");
+    }
+    disabled = input.disabled;
+  }
+  let position = 0;
+  if (input.position !== void 0) {
+    if (typeof input.position !== "number" || !Number.isInteger(input.position) || input.position < 0) {
+      throw validationError(`\u8FC7\u6EE4\u5668\u94FE '${name2}' \u7684 position \u5FC5\u987B\u662F\u975E\u8D1F\u6574\u6570\u3002`, "position");
+    }
+    position = input.position;
+  }
+  let description;
+  if (input.description !== void 0 && input.description !== null) {
+    if (typeof input.description !== "string") {
+      throw validationError(`\u8FC7\u6EE4\u5668\u94FE '${name2}' \u7684 description \u5FC5\u987B\u662F\u5B57\u7B26\u4E32\u3002`, "description");
+    }
+    if (input.description.length > 1024) {
+      throw validationError(`\u8FC7\u6EE4\u5668\u94FE '${name2}' \u7684 description \u4E0D\u80FD\u8D85\u8FC7 1024 \u5B57\u7B26\u3002`, "description");
+    }
+    const trimmed = input.description.trim();
+    if (trimmed !== "") description = trimmed;
+  }
+  return {
+    name: name2,
+    patterns,
+    filters,
+    disabled,
+    position,
+    ...description !== void 0 ? { description } : {}
+  };
+}
+
 // packages/tilecache/src/gridset.ts
 init_src();
 var GOOGLE_EXTENT = 20037508342789244e-9;
@@ -97981,9 +99533,9 @@ function clamp4(value, min, max) {
 
 // packages/tilecache/src/gridset-store.ts
 init_src();
-import { mkdir as mkdir3, readFile as readFile12, rename as rename5, writeFile as writeFile5 } from "node:fs/promises";
-import { dirname as dirname3 } from "node:path";
-var NAME_PATTERN2 = /^[A-Za-z_][A-Za-z0-9_.:-]{0,127}$/;
+import { mkdir as mkdir4, readFile as readFile13, rename as rename6, writeFile as writeFile6 } from "node:fs/promises";
+import { dirname as dirname4 } from "node:path";
+var NAME_PATTERN3 = /^[A-Za-z_][A-Za-z0-9_.:-]{0,127}$/;
 var GridSetService = class {
   registry;
   builtIn = /* @__PURE__ */ new Set();
@@ -98001,7 +99553,7 @@ var GridSetService = class {
   async load() {
     let raw;
     try {
-      raw = await readFile12(this.filePath, "utf8");
+      raw = await readFile13(this.filePath, "utf8");
     } catch (error) {
       if (error.code === "ENOENT") return;
       throw error;
@@ -98066,8 +99618,8 @@ var GridSetService = class {
   }
   /* ------------------------------------ internals ----------------------------------- */
   async normalize(input, name2) {
-    if (!NAME_PATTERN2.test(name2)) {
-      throw validationError(`\u7F51\u683C\u96C6\u540D '${name2}' \u975E\u6CD5\uFF1A\u9700\u5339\u914D ${NAME_PATTERN2}\u3002`, "name");
+    if (!NAME_PATTERN3.test(name2)) {
+      throw validationError(`\u7F51\u683C\u96C6\u540D '${name2}' \u975E\u6CD5\uFF1A\u9700\u5339\u914D ${NAME_PATTERN3}\u3002`, "name");
     }
     const tileWidth = Number(input.tileWidth ?? 256);
     const tileHeight = Number(input.tileHeight ?? 256);
@@ -98128,18 +99680,18 @@ var GridSetService = class {
   async persist() {
     const custom = this.registry.list().filter((grid) => !this.builtIn.has(grid.name));
     const payload = { version: 1, gridsets: custom };
-    await mkdir3(dirname3(this.filePath), { recursive: true });
+    await mkdir4(dirname4(this.filePath), { recursive: true });
     const temporary = `${this.filePath}.tmp`;
-    await writeFile5(temporary, `${JSON.stringify(payload, null, 2)}
+    await writeFile6(temporary, `${JSON.stringify(payload, null, 2)}
 `, "utf8");
-    await rename5(temporary, this.filePath);
+    await rename6(temporary, this.filePath);
   }
 };
 
 // packages/tilecache/src/blobstore.ts
 init_src();
-import { mkdir as mkdir4, readFile as readFile13, readdir as readdir8, rename as rename6, rm as rm2, stat as stat12, writeFile as writeFile6 } from "node:fs/promises";
-import { dirname as dirname4, join as join11, resolve as resolve12, sep as sep3 } from "node:path";
+import { mkdir as mkdir5, readFile as readFile14, readdir as readdir8, rename as rename7, rm as rm2, stat as stat12, writeFile as writeFile7 } from "node:fs/promises";
+import { dirname as dirname5, join as join12, resolve as resolve12, sep as sep3 } from "node:path";
 var FileSystemBlobStore = class {
   id = "filesystem";
   root;
@@ -98148,14 +99700,14 @@ var FileSystemBlobStore = class {
   }
   async put(key, data) {
     const path = this.pathFor(key);
-    await mkdir4(dirname4(path), { recursive: true });
+    await mkdir5(dirname5(path), { recursive: true });
     const temp = `${path}.${process.pid}.${Date.now()}.tmp`;
-    await writeFile6(temp, data);
-    await rename6(temp, path);
+    await writeFile7(temp, data);
+    await rename7(temp, path);
   }
   async get(key) {
     try {
-      return await readFile13(this.pathFor(key));
+      return await readFile14(this.pathFor(key));
     } catch (error) {
       if (error.code === "ENOENT") return null;
       throw error;
@@ -98178,7 +99730,7 @@ var FileSystemBlobStore = class {
     const base = this.pathFor(prefix);
     const results = [];
     const limit = options.limit ?? 1e4;
-    const walk = async (dir, relative5) => {
+    const walk = async (dir, relative6) => {
       if (results.length >= limit) return;
       let entries2;
       try {
@@ -98188,8 +99740,8 @@ var FileSystemBlobStore = class {
       }
       for (const entry of entries2) {
         if (results.length >= limit) return;
-        const key = relative5 ? `${relative5}/${entry.name}` : entry.name;
-        if (entry.isDirectory()) await walk(join11(dir, entry.name), key);
+        const key = relative6 ? `${relative6}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) await walk(join12(dir, entry.name), key);
         else results.push(`${prefix}/${key}`.replace(/\/+/g, "/"));
       }
     };
@@ -99723,7 +101275,7 @@ function appendLayer(xml, catalog, layer, version, workspace, skipInCapabilities
     appendBoundingBox(xml, bbox, crs, version);
     if (latLon && crs !== "EPSG:4326") appendBoundingBox(xml, latLon, "EPSG:4326", version);
   }
-  appendDimensions(xml, featureType?.dimensions, isV13);
+  appendDimensions(xml, featureType?.dimensions ?? coverage?.dimensions, isV13);
   const defaultStyle = layer.defaultStyle;
   if (defaultStyle) {
     appendStyle(xml, defaultStyle.name, defaultStyle.workspace, qualified, version, baseUrl2, catalog);
@@ -99952,11 +101504,12 @@ var WmsService = class {
       "image/gif",
       "image/tiff",
       MIME.svg,
+      MIME.pdf,
       // KML/KMZ：矢量输出地标、栅格输出 GroundOverlay（见 kml.ts 的覆盖范围说明）。
       "application/vnd.google-earth.kml+xml",
       "application/vnd.google-earth.kmz"
     ];
-    this.infoFormats = options.infoFormats ?? [MIME.text, MIME.html, MIME.json];
+    this.infoFormats = options.infoFormats ?? [MIME.text, MIME.html, MIME.json, "application/vnd.ogc.gml"];
     this.maxWidth = options.maxWidth ?? 8192;
     this.maxHeight = options.maxHeight ?? 8192;
     if (options.authorize) this.authorize = options.authorize;
@@ -100120,7 +101673,7 @@ var WmsService = class {
     }), serviceSettings?.maxRenderingTime ?? 0);
     const watermark = serviceSettings?.watermark;
     let body = rendered.data;
-    if (watermark?.enabled && !rendered.contentType.includes("svg")) {
+    if (watermark?.enabled && !rendered.contentType.includes("svg") && !rendered.contentType.includes("pdf")) {
       body = await applyWatermark(body, {
         text: watermark.text?.trim() ? watermark.text : serviceSettings?.title ?? "GeoServer",
         ...watermark.position ? { position: watermark.position } : {},
@@ -100340,7 +101893,7 @@ var WmsService = class {
     const notices = [];
     const results = [];
     for (const name2 of queryLayers) {
-      const query = await this.mapService.queryFeatures(
+      const query = await this.mapService.queryFeatureRecords(
         name2,
         {
           bbox: [worldX - dx, worldY - dy, worldX + dx, worldY + dy],
@@ -100352,9 +101905,18 @@ var WmsService = class {
         },
         context.workspace
       );
+      const featureType = query.layer.type === "vector" ? query.layer.featureType : void 0;
+      const workspace = featureType?.workspace ?? (name2.includes(":") ? name2.split(":")[0] : "feature");
+      const typeName2 = featureType?.name ?? name2.split(":").pop() ?? name2;
+      const namespaceUri = this.catalog.listNamespaces().find((namespace) => namespace.prefix === workspace)?.uri ?? `http://www.geoserver-ts.local/${encodeURIComponent(workspace)}`;
+      const geometryAttribute = featureType?.attributes.find((attribute2) => attribute2.type === "Geometry")?.name ?? "the_geom";
       results.push({
         layer: name2,
-        features: query.features.slice(0, featureCount).map((feature) => feature.properties)
+        prefix: xmlName(workspace, "ws"),
+        typeName: xmlName(typeName2, "feature"),
+        namespaceUri,
+        geometryAttribute: xmlName(geometryAttribute, "the_geom"),
+        features: query.features.slice(0, featureCount)
       });
     }
     const total = results.reduce((sum2, entry) => sum2 + entry.features.length, 0);
@@ -100366,13 +101928,41 @@ var WmsService = class {
           {
             type: "FeatureCollection",
             features: results.flatMap(
-              (entry) => entry.features.map((properties) => ({ type: "Feature", geometry: null, properties, id: void 0 }))
+              (entry) => entry.features.map((feature) => ({
+                type: "Feature",
+                geometry: null,
+                properties: feature.properties ?? {},
+                id: feature.id
+              }))
             ),
             ...total === 0 ? { message: "No features found at this location." } : {}
           },
           null,
           2
         ),
+        ...warningHeader(notices)
+      };
+    }
+    if (infoFormat === "application/vnd.ogc.gml" || infoFormat === "text/xml" || infoFormat === "application/xml") {
+      const namespaces = /* @__PURE__ */ new Map();
+      for (const entry of results) namespaces.set(entry.prefix, entry.namespaceUri);
+      const nsAttrs = [...namespaces.entries()].map(([prefix, uri]) => ` xmlns:${prefix}="${escapeAttribute(uri)}"`).join("");
+      const members = results.flatMap(
+        (entry) => entry.features.map((feature) => {
+          const tag2 = `${entry.prefix}:${entry.typeName}`;
+          const properties = Object.entries(feature.properties ?? {}).map(([key, value]) => {
+            const propertyTag = `${entry.prefix}:${xmlName(key, "property")}`;
+            return `<${propertyTag}>${escapeXmlText3(scalarText(value))}</${propertyTag}>`;
+          }).join("");
+          const geometry = feature.geometry ? `<${entry.prefix}:${entry.geometryAttribute}>${encodeGmlGeometry(feature.geometry)}</${entry.prefix}:${entry.geometryAttribute}>` : "";
+          return `<gml:featureMember><${tag2} gml:id="${escapeAttribute(String(feature.id))}">${properties}${geometry}</${tag2}></gml:featureMember>`;
+        })
+      ).join("");
+      const document3 = `<?xml version="1.0" encoding="UTF-8"?><gml:FeatureCollection xmlns:gml="http://www.opengis.net/gml"${nsAttrs}>${members}</gml:FeatureCollection>`;
+      return {
+        status: 200,
+        contentType: infoFormat === "application/vnd.ogc.gml" ? "application/vnd.ogc.gml" : MIME.xmlUtf8,
+        body: document3,
         ...warningHeader(notices)
       };
     }
@@ -100383,7 +101973,7 @@ var WmsService = class {
         "</head><body>",
         total === 0 ? "<p>No features found at this location.</p>" : "",
         ...results.filter((entry) => entry.features.length > 0).map((entry) => {
-          const rows = Object.entries(entry.features[0] ?? {}).map(([key, value]) => `<tr><th>${escapeHtml(key)}</th><td>${escapeHtml(String(value ?? ""))}</td></tr>`).join("");
+          const rows = Object.entries(entry.features[0]?.properties ?? {}).map(([key, value]) => `<tr><th>${escapeHtml(key)}</th><td>${escapeHtml(String(value ?? ""))}</td></tr>`).join("");
           return `<h3>${escapeHtml(entry.layer)}</h3><table>${rows}</table>`;
         }),
         "</body></html>"
@@ -100391,7 +101981,7 @@ var WmsService = class {
       return { status: 200, contentType: MIME.html, body: html, ...warningHeader(notices) };
     }
     const text = total === 0 ? "No features found at this location." : results.filter((entry) => entry.features.length > 0).map((entry) => {
-      const properties = entry.features[0] ?? {};
+      const properties = entry.features[0]?.properties ?? {};
       const fields = Object.entries(properties).map(([key, value]) => `${key} = '${String(value ?? "")}'`).join("\n");
       return `Results for FeatureType '${entry.layer}':
 --------------------------------------------
@@ -100597,6 +102187,58 @@ ${fields}`;
     });
   }
 };
+function xmlName(raw, fallback) {
+  let name2 = raw.replace(/[^A-Za-z0-9_.-]/g, "_");
+  if (name2 === "" || /^[^A-Za-z_]/.test(name2)) name2 = `_${name2}`;
+  return name2 === "_" ? fallback : name2;
+}
+function scalarText(value) {
+  if (value === null || value === void 0) return "";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+function encodeGmlGeometry(geometry) {
+  if (!geometry || typeof geometry !== "object") return "";
+  const value = geometry;
+  const coordinates = (coords) => {
+    if (!Array.isArray(coords)) return "";
+    if (coords.length > 0 && typeof coords[0] === "number") {
+      return coords.filter((item) => typeof item === "number").map((item) => String(item)).join(",");
+    }
+    return coords.map((item) => coordinates(item)).filter(Boolean).join(" ");
+  };
+  const ring = (coords) => `<gml:LinearRing><gml:coordinates>${coordinates(coords)}</gml:coordinates></gml:LinearRing>`;
+  switch (value.type) {
+    case "Point":
+      return `<gml:Point><gml:coordinates>${coordinates(value.coordinates)}</gml:coordinates></gml:Point>`;
+    case "LineString":
+      return `<gml:LineString><gml:coordinates>${coordinates(value.coordinates)}</gml:coordinates></gml:LineString>`;
+    case "Polygon": {
+      const rings = Array.isArray(value.coordinates) ? value.coordinates : [];
+      const exterior = rings[0] ? `<gml:outerBoundaryIs>${ring(rings[0])}</gml:outerBoundaryIs>` : "";
+      const interiors = rings.slice(1).map((item) => `<gml:innerBoundaryIs>${ring(item)}</gml:innerBoundaryIs>`).join("");
+      return `<gml:Polygon>${exterior}${interiors}</gml:Polygon>`;
+    }
+    case "MultiPoint": {
+      const points = Array.isArray(value.coordinates) ? value.coordinates : [];
+      return `<gml:MultiPoint>${points.map((item) => `<gml:pointMember>${encodeGmlGeometry({ type: "Point", coordinates: item })}</gml:pointMember>`).join("")}</gml:MultiPoint>`;
+    }
+    case "MultiLineString": {
+      const lines = Array.isArray(value.coordinates) ? value.coordinates : [];
+      return `<gml:MultiLineString>${lines.map((item) => `<gml:lineStringMember>${encodeGmlGeometry({ type: "LineString", coordinates: item })}</gml:lineStringMember>`).join("")}</gml:MultiLineString>`;
+    }
+    case "MultiPolygon": {
+      const polygons = Array.isArray(value.coordinates) ? value.coordinates : [];
+      return `<gml:MultiPolygon>${polygons.map((item) => `<gml:polygonMember>${encodeGmlGeometry({ type: "Polygon", coordinates: item })}</gml:polygonMember>`).join("")}</gml:MultiPolygon>`;
+    }
+    case "GeometryCollection": {
+      const children = Array.isArray(value.geometries) ? value.geometries : [];
+      return `<gml:MultiGeometry>${children.map((item) => `<gml:geometryMember>${encodeGmlGeometry(item)}</gml:geometryMember>`).join("")}</gml:MultiGeometry>`;
+    }
+    default:
+      return "";
+  }
+}
 function escapeXmlText3(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
@@ -101141,8 +102783,9 @@ var FILTER_CONFORMANCE = [
   ["ImplementsStandardFilter", "TRUE"],
   ["ImplementsMinSpatialFilter", "TRUE"],
   ["ImplementsSpatialFilter", "TRUE"],
-  // 时间过滤（TM_*）没有实现，照实说 FALSE，而不是不发这一段。
-  ["ImplementsMinTemporalFilter", "FALSE"],
+  // MinTemporalFilter（TimeInstant：After/Before/TEquals）已实现；完整时间代数
+  // （TimePeriod 的 During/Meets/Overlaps…）未实现，照实说 FALSE。
+  ["ImplementsMinTemporalFilter", "TRUE"],
   ["ImplementsTemporalFilter", "FALSE"],
   ["ImplementsVersionNav", "FALSE"],
   ["ImplementsSorting", "TRUE"],
@@ -101439,6 +103082,16 @@ function renderWfsCapabilities(options) {
       idCapabilities();
       scalar2();
       spatial();
+      xml.openNs("fes:Temporal_Capabilities", "fes");
+      xml.openNs("fes:TemporalOperands", "fes");
+      xml.element("fes:TemporalOperand", void 0, [{ name: "name", value: "TimeInstant" }], "fes");
+      xml.close();
+      xml.openNs("fes:TemporalOperators", "fes");
+      for (const operator of ["After", "Before", "TEquals"]) {
+        xml.element("fes:TemporalOperator", void 0, [{ name: "name", value: operator }], "fes");
+      }
+      xml.close();
+      xml.close();
       xml.declareNamespace("xs", "http://www.w3.org/2001/XMLSchema");
       xml.openNs("fes:Functions", "fes");
       for (const name2 of functionNames()) {
@@ -101782,7 +103435,7 @@ function buildShapeZip(options) {
   if (wkt) files.push({ name: `${base}.prj`, data: Buffer.from(wkt, "utf8") });
   return {
     filename: `${base}.zip`,
-    data: zipArchive(files),
+    data: zipArchive(files, options.compressionLevel !== void 0 ? { level: options.compressionLevel } : {}),
     shapeType,
     recordCount: records.length,
     skipped
@@ -101801,6 +103454,348 @@ function shapeTypeName(code) {
     default:
       return `type ${code}`;
   }
+}
+
+// packages/protocols-wfs/src/transforms.ts
+init_src();
+import { mkdir as mkdir6, readFile as readFile15, rename as rename8, writeFile as writeFile8 } from "node:fs/promises";
+import { dirname as dirname6 } from "node:path";
+var NAME_PATTERN4 = /^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/;
+var MIME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*$/;
+var TOKEN_PATTERN = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
+var ALLOWED_FIELDS2 = /* @__PURE__ */ new Set(["name", "outputFormat", "description", "header", "template", "footer"]);
+var MAX_TEMPLATE_LENGTH = 65536;
+var MAX_DESCRIPTION_LENGTH = 1024;
+var RESERVED_FORMAT_PARTS = ["gml", "json", "csv", "shape", "zip", "geojson"];
+var FEATURE_TOKENS = /* @__PURE__ */ new Set(["feature.id", "feature.geometry", "feature.json"]);
+var COLLECTION_TOKENS = /* @__PURE__ */ new Set([
+  "collection.count",
+  "collection.numberMatched",
+  "collection.typeName",
+  "collection.crs"
+]);
+var TransformService = class {
+  filePath;
+  logger;
+  definitions = /* @__PURE__ */ new Map();
+  constructor(options) {
+    this.filePath = options.filePath;
+    this.logger = options.logger ?? createNullLogger();
+  }
+  async load() {
+    let raw;
+    try {
+      raw = await readFile15(this.filePath, "utf8");
+    } catch (error) {
+      if (error.code === "ENOENT") return;
+      throw error;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (error) {
+      throw new PlatformError(
+        `\u8F93\u51FA\u53D8\u6362\u6587\u4EF6 '${this.filePath}' \u4E0D\u662F\u5408\u6CD5 JSON\uFF1A${error instanceof Error ? error.message : String(error)}`,
+        { kind: "validation", code: "NoApplicableCode" }
+      );
+    }
+    for (const entry of parsed.transforms ?? []) {
+      const normalized = normalizeTransform(entry, { forcedName: void 0 });
+      if (this.definitions.has(normalized.name)) {
+        throw new PlatformError(`\u8F93\u51FA\u53D8\u6362\u6587\u4EF6\u91CC\u51FA\u73B0\u91CD\u590D\u7684\u540D\u79F0 '${normalized.name}'\u3002`, {
+          kind: "validation",
+          code: "NoApplicableCode"
+        });
+      }
+      const clash = this.findByFormat(normalized.outputFormat);
+      if (clash) {
+        throw new PlatformError(
+          `\u8F93\u51FA\u53D8\u6362\u6587\u4EF6\u91CC '${normalized.name}' \u4E0E '${clash.name}' \u4F7F\u7528\u540C\u4E00\u4E2A\u8F93\u51FA\u683C\u5F0F '${normalized.outputFormat}'\u3002`,
+          { kind: "validation", code: "NoApplicableCode" }
+        );
+      }
+      this.definitions.set(normalized.name, normalized);
+    }
+    this.logger.info({ count: this.definitions.size }, "Loaded WFS output transforms");
+  }
+  list() {
+    return [...this.definitions.values()];
+  }
+  get(name2) {
+    const definition = this.definitions.get(name2);
+    if (!definition) throw notFoundError(`Transform '${name2}' not found.`);
+    return definition;
+  }
+  /** 按 `outputFormat`（大小写不敏感、去首尾空白）查找变换。 */
+  findByFormat(format) {
+    const wanted = (format ?? "").trim().toLowerCase();
+    if (wanted === "") return void 0;
+    for (const definition of this.definitions.values()) {
+      if (definition.outputFormat.toLowerCase() === wanted) return definition;
+    }
+    return void 0;
+  }
+  async create(input) {
+    const rawName = input.name;
+    if (typeof rawName !== "string" || rawName.trim() === "") {
+      throw validationError("\u8F93\u51FA\u53D8\u6362\u5FC5\u987B\u63D0\u4F9B 'name'\u3002", "name");
+    }
+    const name2 = rawName.trim();
+    if (this.definitions.has(name2)) throw conflictError(`Transform '${name2}' already exists.`);
+    const definition = normalizeTransform(input, { forcedName: name2 });
+    const clash = this.findByFormat(definition.outputFormat);
+    if (clash) {
+      throw conflictError(
+        `Output format '${definition.outputFormat}' is already provided by transform '${clash.name}'.`
+      );
+    }
+    this.definitions.set(name2, definition);
+    await this.persist();
+    return definition;
+  }
+  async update(name2, input) {
+    if (!this.definitions.has(name2)) throw notFoundError(`Transform '${name2}' not found.`);
+    const definition = normalizeTransform(input, { forcedName: name2 });
+    const clash = this.findByFormat(definition.outputFormat);
+    if (clash && clash.name !== name2) {
+      throw conflictError(
+        `Output format '${definition.outputFormat}' is already provided by transform '${clash.name}'.`
+      );
+    }
+    this.definitions.set(name2, definition);
+    await this.persist();
+    return definition;
+  }
+  async remove(name2) {
+    if (!this.definitions.has(name2)) throw notFoundError(`Transform '${name2}' not found.`);
+    this.definitions.delete(name2);
+    await this.persist();
+  }
+  async persist() {
+    const payload = { version: 1, transforms: [...this.definitions.values()] };
+    await mkdir6(dirname6(this.filePath), { recursive: true });
+    const temporary = `${this.filePath}.tmp`;
+    await writeFile8(temporary, `${JSON.stringify(payload, null, 2)}
+`, "utf8");
+    await rename8(temporary, this.filePath);
+  }
+};
+function renderTransform(definition, input) {
+  const header = compileTemplate(definition.header ?? "", "header");
+  const body = compileTemplate(definition.template, "template");
+  const footer = compileTemplate(definition.footer ?? "", "footer");
+  const parts = [];
+  parts.push(renderParts(header, void 0, input));
+  for (const feature of input.features) {
+    parts.push(renderParts(body, feature, input));
+  }
+  parts.push(renderParts(footer, void 0, input));
+  return parts.join("");
+}
+function compileTemplate(source, locator) {
+  const parts = [];
+  let cursor = 0;
+  let textStart = 0;
+  const pushText = (end) => {
+    if (end > textStart) parts.push({ kind: "text", value: source.slice(textStart, end) });
+  };
+  while (cursor < source.length) {
+    const nextOpen = source.indexOf("{{", cursor);
+    const nextClose = source.indexOf("}}", cursor);
+    if (nextClose >= 0 && (nextOpen < 0 || nextClose < nextOpen)) {
+      throw validationError(
+        `\u6A21\u677F '${locator}' \u5728\u4F4D\u7F6E ${nextClose} \u51FA\u73B0\u672A\u914D\u5BF9\u7684 '}}'\u3002`,
+        locator
+      );
+    }
+    if (nextOpen < 0) {
+      pushText(source.length);
+      return parts;
+    }
+    pushText(nextOpen);
+    const close = source.indexOf("}}", nextOpen + 2);
+    if (close < 0) {
+      throw validationError(`\u6A21\u677F '${locator}' \u7684\u5360\u4F4D\u7B26 '{{' \u6CA1\u6709\u95ED\u5408\u3002`, locator);
+    }
+    const token = source.slice(nextOpen + 2, close).trim();
+    validateToken(token, locator);
+    parts.push({ kind: "token", value: token });
+    cursor = close + 2;
+    textStart = cursor;
+  }
+  pushText(source.length);
+  return parts;
+}
+function validateToken(token, locator) {
+  const fail = (reason) => {
+    throw validationError(`\u6A21\u677F '${locator}' \u7684\u5360\u4F4D\u7B26 '{{${token}}}' ${reason}\u3002`, locator);
+  };
+  if (token === "") fail("\u4E3A\u7A7A");
+  if (!TOKEN_PATTERN.test(token)) fail("\u542B\u975E\u6CD5\u5B57\u7B26\uFF08\u5141\u8BB8\u5B57\u6BCD/\u6570\u5B57/\u4E0B\u5212\u7EBF/\u70B9/\u8FDE\u5B57\u7B26\uFF09");
+  if (token.endsWith(".") || token.includes("..")) fail("\u7684\u70B9\u53F7\u4F4D\u7F6E\u4E0D\u5408\u6CD5");
+  if (token.startsWith("feature.properties.")) {
+    const property = token.slice("feature.properties.".length);
+    if (property === "" || property.endsWith(".") || property.includes("..")) fail("\u7F3A\u5C11\u5C5E\u6027\u540D");
+    return;
+  }
+  if (token.startsWith("feature.")) {
+    if (!FEATURE_TOKENS.has(token)) {
+      fail(`\u4E0D\u662F\u53D7\u652F\u6301\u7684\u8981\u7D20\u5360\u4F4D\u7B26\uFF08\u652F\u6301\uFF1Aid/geometry/json/properties.<name>\uFF09`);
+    }
+    return;
+  }
+  if (token.startsWith("collection.")) {
+    if (!COLLECTION_TOKENS.has(token)) {
+      fail(
+        "\u4E0D\u662F\u53D7\u652F\u6301\u7684\u96C6\u5408\u5360\u4F4D\u7B26\uFF08\u652F\u6301\uFF1Acount/numberMatched/typeName/crs\uFF09"
+      );
+    }
+    return;
+  }
+}
+function renderParts(parts, feature, input) {
+  let output = "";
+  for (const part of parts) {
+    if (part.kind === "text") {
+      output += part.value;
+      continue;
+    }
+    output += resolveToken(part.value, feature, input);
+  }
+  return output;
+}
+function resolveToken(token, feature, input) {
+  if (token.startsWith("collection.")) {
+    switch (token) {
+      case "collection.count":
+        return String(input.features.length);
+      case "collection.numberMatched":
+        return String(input.numberMatched);
+      case "collection.typeName":
+        return input.featureTypeName;
+      case "collection.crs":
+        return input.crs;
+      default:
+        return "";
+    }
+  }
+  if (!feature) return "";
+  const properties = feature.properties ?? {};
+  if (token === "id" || token === "feature.id") return stringifyValue(feature.id);
+  if (token === "geometry" || token === "feature.geometry") {
+    return feature.geometry ? JSON.stringify(feature.geometry) : "";
+  }
+  if (token === "json" || token === "feature.json") {
+    return JSON.stringify({
+      type: "Feature",
+      id: feature.id,
+      geometry: feature.geometry ?? null,
+      properties
+    });
+  }
+  if (token.startsWith("feature.properties.")) {
+    return stringifyValue(properties[token.slice("feature.properties.".length)]);
+  }
+  return stringifyValue(properties[token]);
+}
+function stringifyValue(value) {
+  if (value === null || value === void 0) return "";
+  if (typeof value === "string") return value;
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+function normalizeTransform(input, options) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw validationError("\u8F93\u51FA\u53D8\u6362\u5B9A\u4E49\u5FC5\u987B\u662F JSON \u5BF9\u8C61\u3002", "transform");
+  }
+  for (const key of Object.keys(input)) {
+    if (!ALLOWED_FIELDS2.has(key)) {
+      throw validationError(
+        `\u8F93\u51FA\u53D8\u6362\u4E0D\u652F\u6301\u5B57\u6BB5 '${key}'\uFF1B\u5141\u8BB8\u7684\u5B57\u6BB5\uFF1A${[...ALLOWED_FIELDS2].join(", ")}\u3002`,
+        key
+      );
+    }
+  }
+  if (options.forcedName !== void 0 && input.name !== void 0) {
+    if (typeof input.name !== "string" || input.name.trim() !== options.forcedName) {
+      throw validationError(
+        `\u8BF7\u6C42\u4F53\u91CC\u7684 name '${String(input.name)}' \u4E0E\u8DEF\u5F84\u4E2D\u7684 '${options.forcedName}' \u4E0D\u4E00\u81F4\u3002`,
+        "name"
+      );
+    }
+  }
+  const rawName = options.forcedName ?? input.name;
+  if (typeof rawName !== "string" || !NAME_PATTERN4.test(rawName)) {
+    throw validationError(
+      `\u8F93\u51FA\u53D8\u6362\u540D '${String(rawName)}' \u975E\u6CD5\uFF1A\u9700\u5339\u914D ${NAME_PATTERN4}\uFF081-64 \u4E2A\u5B57\u7B26\uFF0C\u5B57\u6BCD/\u6570\u5B57/\u4E0B\u5212\u7EBF/\u70B9/\u8FDE\u5B57\u7B26\uFF09\u3002`,
+      "name"
+    );
+  }
+  const name2 = rawName;
+  const rawFormat = input.outputFormat;
+  if (typeof rawFormat !== "string" || rawFormat.trim() === "") {
+    throw validationError(`\u8F93\u51FA\u53D8\u6362 '${name2}' \u5FC5\u987B\u63D0\u4F9B\u975E\u7A7A\u7684 outputFormat\uFF08\u5A92\u4F53\u7C7B\u578B\uFF0C\u5982 text/html\uFF09\u3002`, "outputFormat");
+  }
+  const outputFormat = rawFormat.trim();
+  const lowerFormat = outputFormat.toLowerCase();
+  if (!MIME_PATTERN.test(outputFormat)) {
+    throw validationError(
+      `\u8F93\u51FA\u53D8\u6362 '${name2}' \u7684 outputFormat '${outputFormat}' \u4E0D\u662F\u5408\u6CD5\u7684\u5A92\u4F53\u7C7B\u578B\uFF08\u5F62\u5982 type/subtype\uFF09\u3002`,
+      "outputFormat"
+    );
+  }
+  if (RESERVED_FORMAT_PARTS.some((part) => lowerFormat.includes(part))) {
+    throw validationError(
+      `\u8F93\u51FA\u53D8\u6362 '${name2}' \u7684 outputFormat '${outputFormat}' \u4E0E\u5185\u7F6E WFS \u8F93\u51FA\u683C\u5F0F\uFF08GML/JSON/CSV/SHAPE-ZIP\uFF09\u51B2\u7A81\uFF1B\u8BF7\u4F7F\u7528\u72EC\u7ACB\u7684\u81EA\u5B9A\u4E49\u5A92\u4F53\u7C7B\u578B\u3002`,
+      "outputFormat"
+    );
+  }
+  const readTemplate = (field, required) => {
+    const value = input[field];
+    if (value === void 0 || value === null) {
+      if (required) throw validationError(`\u8F93\u51FA\u53D8\u6362 '${name2}' \u5FC5\u987B\u63D0\u4F9B '${field}' \u5B57\u7B26\u4E32\u3002`, field);
+      return void 0;
+    }
+    if (typeof value !== "string") {
+      throw validationError(`\u8F93\u51FA\u53D8\u6362 '${name2}' \u7684 '${field}' \u5FC5\u987B\u662F\u5B57\u7B26\u4E32\u3002`, field);
+    }
+    if (value.length > MAX_TEMPLATE_LENGTH) {
+      throw validationError(
+        `\u8F93\u51FA\u53D8\u6362 '${name2}' \u7684 '${field}' \u4E0D\u80FD\u8D85\u8FC7 ${MAX_TEMPLATE_LENGTH} \u5B57\u7B26\u3002`,
+        field
+      );
+    }
+    compileTemplate(value, field);
+    return value;
+  };
+  const template = readTemplate("template", true);
+  const header = readTemplate("header", false);
+  const footer = readTemplate("footer", false);
+  if (template === "" && (header ?? "") === "" && (footer ?? "") === "") {
+    throw validationError(
+      `\u8F93\u51FA\u53D8\u6362 '${name2}' \u7684 header/template/footer \u4E0D\u80FD\u540C\u65F6\u4E3A\u7A7A\uFF08\u5426\u5219\u8F93\u51FA\u6C38\u8FDC\u662F\u7A7A\u54CD\u5E94\uFF09\u3002`,
+      "template"
+    );
+  }
+  let description;
+  if (input.description !== void 0 && input.description !== null) {
+    if (typeof input.description !== "string") {
+      throw validationError(`\u8F93\u51FA\u53D8\u6362 '${name2}' \u7684 description \u5FC5\u987B\u662F\u5B57\u7B26\u4E32\u3002`, "description");
+    }
+    if (input.description.length > MAX_DESCRIPTION_LENGTH) {
+      throw validationError(`\u8F93\u51FA\u53D8\u6362 '${name2}' \u7684 description \u4E0D\u80FD\u8D85\u8FC7 ${MAX_DESCRIPTION_LENGTH} \u5B57\u7B26\u3002`, "description");
+    }
+    const trimmed = input.description.trim();
+    if (trimmed !== "") description = trimmed;
+  }
+  return {
+    name: name2,
+    outputFormat,
+    ...description !== void 0 ? { description } : {},
+    ...header !== void 0 && header !== "" ? { header } : {},
+    template,
+    ...footer !== void 0 && footer !== "" ? { footer } : {}
+  };
 }
 
 // packages/protocols-wfs/src/join.ts
@@ -101914,6 +103909,63 @@ function analyzeJoinFilter(filter, primaryType, typeNames) {
         primary.push(stripPrefixes(node, typeNames));
         return;
       }
+      case "temporal": {
+        const left = node.left;
+        const right = node.right;
+        if (left.type === "property" && right.type === "property") {
+          const leftRef = splitQualifiedProperty(left.name, typeNames);
+          const rightRef = splitQualifiedProperty(right.name, typeNames);
+          if (!leftRef || !rightRef) {
+            primary.push(stripPrefixes(node, typeNames));
+            return;
+          }
+          if (leftRef.typeName === rightRef.typeName) {
+            if (leftRef.typeName === primaryType) primary.push(stripPrefixes(node, typeNames));
+            else addSecondary(leftRef.typeName, stripPrefixes(node, typeNames));
+            return;
+          }
+          if (insideOr) {
+            throw new PlatformError("join \u8C13\u8BCD\u4E0D\u80FD\u51FA\u73B0\u5728 OR \u91CC\u3002", {
+              kind: "unsupported",
+              code: "OperationNotSupported",
+              locator: "FILTER"
+            });
+          }
+          const primarySide = leftRef.typeName === primaryType ? leftRef : rightRef;
+          const secondarySide = leftRef.typeName === primaryType ? rightRef : leftRef;
+          if (secondarySide.typeName === primaryType) {
+            throw new PlatformError("join \u8C13\u8BCD\u5FC5\u987B\u8FDE\u63A5\u4E3B\u7C7B\u578B\u4E0E\u526F\u7C7B\u578B\u3002", {
+              kind: "validation",
+              code: "InvalidParameterValue",
+              locator: "FILTER"
+            });
+          }
+          conditions.push({
+            primaryProperty: primarySide.property,
+            secondaryType: secondarySide.typeName,
+            secondaryProperty: secondarySide.property,
+            temporal: node.operator,
+            primaryOnRight: leftRef.typeName !== primaryType
+          });
+          if (!secondaryTypes.includes(secondarySide.typeName)) secondaryTypes.push(secondarySide.typeName);
+          return;
+        }
+        const propertySide = left.type === "property" ? left : right;
+        const reference = propertySide.type === "property" ? splitQualifiedProperty(propertySide.name, typeNames) : void 0;
+        if (reference && reference.typeName !== primaryType) {
+          if (insideOr) {
+            throw new PlatformError("join \u67E5\u8BE2\u91CC\u7684 OR \u4E0D\u80FD\u5F15\u7528\u526F\u7C7B\u578B\u7684\u5C5E\u6027\u3002", {
+              kind: "unsupported",
+              code: "OperationNotSupported",
+              locator: "FILTER"
+            });
+          }
+          addSecondary(reference.typeName, stripPrefixes(node, typeNames));
+          return;
+        }
+        primary.push(stripPrefixes(node, typeNames));
+        return;
+      }
       case "spatial": {
         const left = node.left;
         const right = node.right;
@@ -101981,7 +104033,7 @@ function analyzeJoinFilter(filter, primaryType, typeNames) {
           return;
         }
         throw new PlatformError(
-          `\u8BE5\u8FC7\u6EE4\u6761\u4EF6\uFF08${node.type}\uFF09\u5F15\u7528\u4E86\u526F\u7C7B\u578B ${[...types].filter((type) => type !== primaryType).join(", ")}\uFF0Cjoin \u53EA\u652F\u6301\u7B49\u503C\u6BD4\u8F83\u4E0E\u7A7A\u95F4\u4EA4\u53E0\u7B97\u5B50\uFF1B\u65F6\u95F4 join \u672A\u5B9E\u73B0\u3002`,
+          `\u8BE5\u8FC7\u6EE4\u6761\u4EF6\uFF08${node.type}\uFF09\u5F15\u7528\u4E86\u526F\u7C7B\u578B ${[...types].filter((type) => type !== primaryType).join(", ")}\uFF0Cjoin \u53EA\u652F\u6301\u7B49\u503C\u6BD4\u8F83\u3001\u7A7A\u95F4\u4EA4\u53E0\u7B97\u5B50\u4E0E\u65F6\u95F4\u5373\u65F6\u7B97\u5B50\uFF08After/Before/TEquals\uFF09\u3002`,
           { kind: "unsupported", code: "OperationNotSupported", locator: "FILTER" }
         );
       }
@@ -102022,6 +104074,9 @@ function collectReferencedTypes(filter, typeNames) {
     if (expression.type === "function") {
       for (const argument of expression.args) visitExpression(argument);
     }
+    if (expression.type === "array") {
+      for (const element of expression.elements) visitExpression(element);
+    }
   };
   const visit = (node) => {
     switch (node.type) {
@@ -102048,6 +104103,8 @@ function collectReferencedTypes(filter, typeNames) {
         visitExpression(node.expression);
         return;
       case "spatial":
+      case "temporal":
+      case "array":
         visitExpression(node.left);
         visitExpression(node.right);
         return;
@@ -102060,6 +104117,9 @@ function collectReferencedTypes(filter, typeNames) {
 }
 function stripPrefixes(filter, typeNames) {
   const stripExpression = (expression) => {
+    if (expression.type === "array") {
+      return { type: "array", elements: expression.elements.map(stripExpression) };
+    }
     if (expression.type !== "property") return expression;
     const reference = splitQualifiedProperty(expression.name, typeNames);
     return reference ? { type: "property", name: reference.property } : expression;
@@ -102082,6 +104142,10 @@ function stripPrefixes(filter, typeNames) {
       case "null":
         return { ...node, expression: stripExpression(node.expression) };
       case "spatial":
+        return { ...node, left: stripExpression(node.left), right: stripExpression(node.right) };
+      case "temporal":
+        return { ...node, left: stripExpression(node.left), right: stripExpression(node.right) };
+      case "array":
         return { ...node, left: stripExpression(node.left), right: stripExpression(node.right) };
       case "logical":
         return { ...node, operands: node.operands.map(visit) };
@@ -102282,6 +104346,7 @@ var WfsService = class {
   gmlChunkSize;
   storedQueries;
   storedQueryById;
+  transforms;
   constructor(options) {
     this.catalog = options.catalog;
     this.projection = options.projection;
@@ -102295,6 +104360,15 @@ var WfsService = class {
     this.gmlChunkSize = Math.max(1, options.gmlChunkSize ?? 100);
     this.storedQueries = normalizeStoredQueries(options.storedQueries);
     this.storedQueryById = new Map(this.storedQueries.map((definition) => [definition.id, definition]));
+    if (options.transforms) this.transforms = options.transforms;
+  }
+  /** 能力文档/分派共用的输出格式清单：内置格式 + 已注册变换（WFS 1.0 只用元素名，不通告自定义 MIME）。 */
+  advertisedOutputFormats(version) {
+    const base = this.outputFormats.length > 0 ? this.outputFormats : supportedOutputFormats(version);
+    if (version === "1.0.0" || !this.transforms) return base;
+    const formats = new Set(base);
+    for (const transform of this.transforms.list()) formats.add(transform.outputFormat);
+    return [...formats];
   }
   async handle(params, context, body, contentType) {
     const startedAt = performance.now();
@@ -102364,7 +104438,7 @@ var WfsService = class {
       version,
       context,
       catalog: this.catalog,
-      outputFormats: this.outputFormats.length > 0 ? this.outputFormats : supportedOutputFormats(version)
+      outputFormats: this.advertisedOutputFormats(version)
     });
     return { status: 200, contentType: version === "1.0.0" ? MIME.textXml : MIME.xmlUtf8, body };
   }
@@ -102827,7 +104901,21 @@ ${values2.map((value) => `  <wfs:member>${escapeXml4(String(value ?? ""))}</wfs:
   }
   /* ------------------------------------ encoding ----------------------------------- */
   async encodeFeatureResponse(features, resolved, params, version, total, crs, lockId) {
-    const outputFormat = (params.get("OUTPUTFORMAT") ?? "").toLowerCase();
+    const requestedFormat = (params.get("OUTPUTFORMAT") ?? params.get("FORMAT") ?? "").trim();
+    const transform = requestedFormat ? this.transforms?.findByFormat(requestedFormat) : void 0;
+    if (transform) {
+      return {
+        status: 200,
+        contentType: transform.outputFormat,
+        body: renderTransform(transform, {
+          features,
+          featureTypeName: `${resolved.featureType.workspace}:${resolved.featureType.name}`,
+          crs,
+          numberMatched: total
+        })
+      };
+    }
+    const outputFormat = requestedFormat.toLowerCase();
     const wantsGeoJson = outputFormat.includes("json") || (params.get("FORMAT") ?? "").toLowerCase().includes("json");
     const wantsCsv = outputFormat.includes("csv");
     const wantsShapeZip = outputFormat.includes("shape") || outputFormat.includes("zip");
@@ -102916,6 +105004,7 @@ ${values2.map((value) => `  <wfs:member>${escapeXml4(String(value ?? ""))}</wfs:
     const startIndex = this.startIndexOf(params);
     const keySets = /* @__PURE__ */ new Map();
     const spatialGeometries = /* @__PURE__ */ new Map();
+    const temporalValues = /* @__PURE__ */ new Map();
     const keyOf = (typeName2, property) => `${typeName2}\0${property}`;
     for (const secondaryType of analysis.secondaryTypes) {
       const layer = layers.find((entry) => qualifiedName(entry) === secondaryType);
@@ -102945,6 +105034,14 @@ ${values2.map((value) => `  <wfs:member>${escapeXml4(String(value ?? ""))}</wfs:
             geometries.push(await this.reprojectTo(feature.geometry, layer.crs, primary.crs));
           }
           spatialGeometries.set(key, geometries);
+        } else if (condition.temporal) {
+          const key = keyOf(secondaryType, condition.secondaryProperty);
+          const values2 = [];
+          for (const feature of result.features) {
+            const value = (feature.properties ?? {})[condition.secondaryProperty];
+            if (value !== null && value !== void 0) values2.push(value);
+          }
+          temporalValues.set(key, values2);
         } else {
           const key = keyOf(secondaryType, condition.secondaryProperty);
           const values2 = keySets.get(key) ?? /* @__PURE__ */ new Set();
@@ -102967,6 +105064,15 @@ ${values2.map((value) => `  <wfs:member>${escapeXml4(String(value ?? ""))}</wfs:
       { requestCrs: primary.crs, maxFeatures: count, ...context.readFilter ? { readFilter: context.readFilter } : {} }
     );
     const matches2 = async (condition, feature) => {
+      if (condition.temporal) {
+        const values3 = temporalValues.get(keyOf(condition.secondaryType, condition.secondaryProperty));
+        if (!values3 || values3.length === 0) return false;
+        const primaryValue = (feature.properties ?? {})[condition.primaryProperty];
+        if (primaryValue === null || primaryValue === void 0) return false;
+        return values3.some(
+          (secondaryValue) => condition.primaryOnRight ? compareTemporal(condition.temporal, secondaryValue, primaryValue) : compareTemporal(condition.temporal, primaryValue, secondaryValue)
+        );
+      }
       if (condition.operator) {
         const geometries = spatialGeometries.get(keyOf(condition.secondaryType, condition.secondaryProperty));
         if (!geometries || geometries.length === 0) return false;
@@ -103075,6 +105181,21 @@ ${values2.map((value) => `  <wfs:member>${escapeXml4(String(value ?? ""))}</wfs:
         code: "OperationNotSupported",
         locator: "OUTPUTFORMAT"
       });
+    }
+    const requestedFormatMulti = (params.get("OUTPUTFORMAT") ?? params.get("FORMAT") ?? "").trim();
+    const transformMulti = requestedFormatMulti ? this.transforms?.findByFormat(requestedFormatMulti) : void 0;
+    if (transformMulti) {
+      const features = groups.flatMap((group) => group.features);
+      return {
+        status: 200,
+        contentType: transformMulti.outputFormat,
+        body: renderTransform(transformMulti, {
+          features,
+          featureTypeName: groups.map((group) => `${group.resolved.featureType.workspace}:${group.resolved.featureType.name}`).join(","),
+          crs: groups[0]?.resolved.crs ?? "EPSG:4326",
+          numberMatched: groups.reduce((sum2, group) => sum2 + group.total, 0)
+        })
+      };
     }
     const wantsGeoJson = outputFormat.includes("json") || (params.get("FORMAT") ?? "").toLowerCase().includes("json");
     if (wantsGeoJson) {
@@ -103400,31 +105521,171 @@ init_src();
 
 // packages/protocols-wcs/src/eo.ts
 init_src();
-var NS = {
-  eowcs: "http://www.opengis.net/eowcs/2.0",
-  wcseo: "http://www.opengis.net/wcseo/1.0",
-  eop: "http://www.opengis.net/eop/2.1",
-  om: "http://www.opengis.net/om/2.0",
-  gml: "http://www.opengis.net/gml/3.2",
-  gmlcov: "http://www.opengis.net/gmlcov/1.0",
-  wcs: "http://www.opengis.net/wcs/2.0",
-  xlink: "http://www.w3.org/1999/xlink"
-};
-function describeEOCoverageSet(params, context, version, options) {
-  if (version !== "2.0.1") {
-    throw invalidParameterValue("VERSION", "DescribeEOCoverageSet is only defined for WCS 2.0.1.");
+function listStitchedMosaics(catalog, context) {
+  const all = catalog.listCoverages(context?.workspace ? { workspace: context.workspace } : {});
+  const byId = new Map(all.map((coverage) => [coverageId(coverage), coverage]));
+  const byName = /* @__PURE__ */ new Map();
+  for (const coverage of all) {
+    const list = byName.get(coverage.name) ?? [];
+    list.push(coverage);
+    byName.set(coverage.name, list);
   }
-  const ids = splitIds(params.getAll("EOID"));
-  if (ids.length === 0) throw invalidParameterValue("EOID", "DescribeEOCoverageSet requires at least one eoId.");
+  const resolveMember = (layerName, groupWorkspace) => {
+    const qualified = layerName.includes(":") ? layerName : groupWorkspace ? `${groupWorkspace}:${layerName}` : layerName;
+    const direct = byId.get(qualified);
+    if (direct) return direct;
+    if (!layerName.includes(":")) {
+      const candidates = byName.get(layerName) ?? [];
+      if (groupWorkspace) {
+        const scoped = candidates.find((entry) => entry.workspace === groupWorkspace);
+        if (scoped) return scoped;
+      }
+      if (candidates.length === 1) return candidates[0];
+    }
+    return void 0;
+  };
+  const mosaics = [];
+  for (const group of catalog.listLayerGroups(context?.workspace)) {
+    if (group.enabled === false || group.layers.length === 0) continue;
+    const members = [];
+    let allRaster = true;
+    for (const entry of group.layers) {
+      const coverage = resolveMember(entry.layer, group.workspace);
+      if (!coverage) {
+        allRaster = false;
+        break;
+      }
+      members.push(coverage);
+    }
+    if (!allRaster || members.length === 0) continue;
+    const bbox = unionOptionalBBox(members.map((coverage) => coverage.latLonBoundingBox));
+    mosaics.push({
+      id: group.workspace ? `${group.workspace}:${group.name}` : group.name,
+      ...group.workspace ? { workspace: group.workspace } : {},
+      name: group.name,
+      coverages: members,
+      ...bbox ? { bbox } : {}
+    });
+  }
+  return mosaics;
+}
+async function parseEoTrimQuery(params, options) {
   const containment = (params.get("CONTAINMENT") ?? "overlaps").toLowerCase();
   if (containment !== "overlaps" && containment !== "contains") {
     throw invalidParameterValue("CONTAINMENT", "containment must be 'overlaps' or 'contains'.");
   }
-  const trim = parseTemporalTrim(params.getAll("SUBSET"));
-  const bbox = parseSpatialFilter(params.get("BBOX"));
+  let minX;
+  let minY;
+  let maxX;
+  let maxY;
+  let subsetX;
+  let subsetY;
+  let temporal;
+  const legacyBbox = parseSpatialFilter(params.get("BBOX"));
+  if (legacyBbox) [minX, minY, maxX, maxY] = legacyBbox;
+  const subsettingCrsRaw = params.get("SUBSETTINGCRS")?.trim();
+  let subsettingCrs = "EPSG:4326";
+  if (subsettingCrsRaw) {
+    if (!options.projection) {
+      throw invalidParameterValue("SUBSETTINGCRS", "subsettingCrs is not available because no projection engine is configured.");
+    }
+    const resolved = await options.projection.tryResolveCrs(subsettingCrsRaw);
+    if (!resolved) throw invalidParameterValue("SUBSETTINGCRS", `Unknown CRS '${subsettingCrsRaw}'.`);
+    subsettingCrs = resolved.code;
+  }
+  const trims = [...params.getAll("SUBSET"), ...params.getAll("DIMENSIONTRIM")];
+  for (const subset of trims) {
+    const match = /^\s*([A-Za-z_][\w.-]*)\s*\(([\s\S]*)\)\s*$/.exec(subset.trim());
+    if (!match) {
+      throw invalidParameterValue(
+        "SUBSET",
+        `Invalid subset '${subset}'. Expected long(min,max), lat(min,max) or phenomenonTime("start","end").`
+      );
+    }
+    const axis = match[1].toLowerCase();
+    const raw = match[2].trim();
+    if (axis === "long" || axis === "lon" || axis === "e" || axis === "x") {
+      subsetX = parseNumberRange(raw, "SUBSET");
+      continue;
+    }
+    if (axis === "lat" || axis === "n" || axis === "y") {
+      subsetY = parseNumberRange(raw, "SUBSET");
+      continue;
+    }
+    if (axis === "time" || axis === "phenomenontime") {
+      temporal = parseTemporalRange(raw, subset);
+      continue;
+    }
+    throw invalidParameterValue(
+      "SUBSET",
+      `Unsupported EO subset dimension '${match[1]}'. Supported: long, lat, phenomenonTime.`
+    );
+  }
+  if (subsetX) [minX, maxX] = subsetX;
+  if (subsetY) [minY, maxY] = subsetY;
+  const hasX = minX !== void 0 && maxX !== void 0;
+  const hasY = minY !== void 0 && maxY !== void 0;
+  let spatial;
+  if (hasX && hasY) {
+    spatial = [Math.min(minX, maxX), Math.min(minY, maxY), Math.max(minX, maxX), Math.max(minY, maxY)];
+    if (subsettingCrs && subsettingCrs !== "EPSG:4326" && options.projection) {
+      spatial = await options.projection.transformBBox(spatial, subsettingCrs, "EPSG:4326");
+    }
+  } else if (hasX || hasY) {
+    throw invalidParameterValue("SUBSET", "Spatial EO subset requires both long(...) and lat(...) bounds.");
+  }
+  return {
+    containment,
+    ...spatial ? { spatial } : {},
+    ...temporal ? { temporal } : {}
+  };
+}
+function parseNumberRange(raw, locator) {
+  const parts = raw.split(",").map((part) => part.trim());
+  if (parts.length < 1 || parts.length > 2) {
+    throw invalidParameterValue(locator, `Expected a numeric range (min,max), got '${raw}'.`);
+  }
+  const numbers = parts.map((part) => Number(part));
+  if (numbers.some((value) => !Number.isFinite(value))) {
+    throw invalidParameterValue(locator, `Range '${raw}' contains non-numeric values.`);
+  }
+  const low = numbers[0];
+  const high = numbers.length === 2 ? numbers[1] : low;
+  return [Math.min(low, high), Math.max(low, high)];
+}
+function parseTemporalRange(raw, original) {
+  const unquoted = raw.replace(/^"|"$/g, "").trim();
+  const parts = unquoted.split(/\s*[/,]\s*/).map((part) => part.trim().replace(/^"|"$/g, "").replace(/^"|"$/g, "")).filter((part) => part !== "");
+  if (parts.length === 0) {
+    throw invalidParameterValue("SUBSET", `Cannot parse the time subset '${original}'.`);
+  }
+  const parseBound = (token, fallback) => {
+    if (token === void 0 || token === "" || token === "*") return fallback;
+    const parsed = Date.parse(token);
+    if (!Number.isFinite(parsed)) {
+      throw invalidParameterValue("SUBSET", `Cannot parse the time value '${token}' in '${original}'.`);
+    }
+    return parsed;
+  };
+  const start = parseBound(parts[0], -Infinity);
+  const end = parseBound(parts[1] ?? parts[0], start === -Infinity ? Infinity : start);
+  if (Number.isNaN(start) || Number.isNaN(end)) {
+    throw invalidParameterValue("SUBSET", `Cannot parse the time subset '${original}'.`);
+  }
+  return { start: Math.min(start, end), end: Math.max(start, end) };
+}
+async function selectEOCoverages(params, context, version, options, operation = "DescribeEOCoverageSet") {
+  if (version !== "2.0.1") {
+    throw invalidParameterValue("VERSION", `${operation} is only defined for WCS 2.0.1.`);
+  }
+  const ids = splitIds(params.getAll("EOID"));
+  if (ids.length === 0) throw invalidParameterValue("EOID", `${operation} requires at least one eoId.`);
+  const query = await parseEoTrimQuery(params, { ...options.projection ? { projection: options.projection } : {} });
   const all = options.catalog.listCoverages(context.workspace ? { workspace: context.workspace } : {});
-  const byId = new Map(all.map((coverage) => [`${coverage.workspace}:${coverage.name}`, coverage]));
+  const byId = new Map(all.map((coverage) => [coverageId(coverage), coverage]));
   const seriesIds = new Set(options.catalog.listWorkspaces().map((workspace) => workspace.name));
+  const mosaics = listStitchedMosaics(options.catalog, context);
+  const mosaicById = new Map(mosaics.map((mosaic) => [mosaic.id, mosaic]));
   const matched = [];
   const missing = [];
   for (const id of ids) {
@@ -103440,6 +105701,13 @@ function describeEOCoverageSet(params, context, version, options) {
       }
       continue;
     }
+    const mosaic = mosaicById.get(id) ?? mosaicById.get(qualified) ?? (mosaics.length > 0 && context.workspace ? mosaics.find((entry) => entry.workspace === context.workspace && entry.name === id) : void 0);
+    if (mosaic) {
+      for (const member of mosaic.coverages) {
+        matched.push({ coverage: member, series: member.workspace, mosaic: mosaic.id });
+      }
+      continue;
+    }
     missing.push(id);
   }
   if (missing.length > 0 && matched.length === 0) {
@@ -103450,15 +105718,36 @@ function describeEOCoverageSet(params, context, version, options) {
     });
   }
   const filtered = dedupe(matched).filter((entry) => {
-    if (bbox && !matchesSpatial(entry.coverage, bbox, containment)) return false;
-    if (trim && !matchesTemporal(entry.coverage, trim, containment)) return false;
+    if (query.spatial && !matchesSpatial(entry.coverage, query.spatial, query.containment)) return false;
+    if (query.temporal && !matchesTemporal(entry.coverage, query.temporal, query.containment)) return false;
     return true;
   });
   const sorted = filtered.sort((left, right) => coverageId(left.coverage).localeCompare(coverageId(right.coverage)));
   const countDefault = options.countDefault ?? 100;
   const count = clampCount(params.getInt("COUNT", countDefault), countDefault);
   const startIndex = Math.max(0, params.getInt("STARTINDEX", 0));
-  const page = sorted.slice(startIndex, startIndex + count);
+  return {
+    totalMatched: sorted.length,
+    entries: sorted.slice(startIndex, startIndex + count),
+    startIndex,
+    count,
+    query
+  };
+}
+var NS = {
+  eowcs: "http://www.opengis.net/eowcs/2.0",
+  wcseo: "http://www.opengis.net/wcseo/1.0",
+  eop: "http://www.opengis.net/eop/2.1",
+  om: "http://www.opengis.net/om/2.0",
+  gml: "http://www.opengis.net/gml/3.2",
+  gmlcov: "http://www.opengis.net/gmlcov/1.0",
+  wcs: "http://www.opengis.net/wcs/2.0",
+  xlink: "http://www.w3.org/1999/xlink"
+};
+async function describeEOCoverageSet(params, context, version, options) {
+  const selection = await selectEOCoverages(params, context, version, options, "DescribeEOCoverageSet");
+  const page = selection.entries;
+  const startIndex = selection.startIndex;
   const sections = new Set(
     (params.get("SECTIONS") ?? "All").split(",").map((section) => section.trim().toLowerCase()).filter(Boolean)
   );
@@ -103474,7 +105763,7 @@ function describeEOCoverageSet(params, context, version, options) {
   xml.declareNamespace("om", NS.om);
   xml.declareNamespace("swe", "http://www.opengis.net/swe/2.0");
   xml.openNs("eowcs:EOCoverageSetDescription", "eowcs", [
-    { name: "numberMatched", value: String(sorted.length) },
+    { name: "numberMatched", value: String(selection.totalMatched) },
     { name: "numberReturned", value: String(page.length) },
     { name: "startIndex", value: String(startIndex) }
   ]);
@@ -103607,24 +105896,6 @@ function splitIds(raw) {
   const ids = raw.flatMap((value) => value.split(",")).map((value) => value.trim()).filter(Boolean);
   return [...new Set(ids)];
 }
-function parseTemporalTrim(subsets) {
-  for (const subset of subsets) {
-    const match = /^\s*time\s*\(\s*([^/)]*?)\s*(?:\/\s*([^)]*?)\s*)?\)\s*$/i.exec(subset);
-    if (!match) continue;
-    const start = parseInstant(match[1] ?? "");
-    const end = match[2] ? parseInstant(match[2]) : start;
-    if (start === void 0 || end === void 0) {
-      throw invalidParameterValue("SUBSET", `Cannot parse the time subset '${subset}'.`);
-    }
-    return { start: Math.min(start, end), end: Math.max(start, end) };
-  }
-  return void 0;
-}
-function parseInstant(value) {
-  if (!value || value === "*") return void 0;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : void 0;
-}
 function parseSpatialFilter(raw) {
   if (!raw) return void 0;
   const parts = raw.split(",").map(Number);
@@ -103664,6 +105935,14 @@ function dedupe(entries2) {
 }
 function unionBBox2(left, right) {
   return [Math.min(left[0], right[0]), Math.min(left[1], right[1]), Math.max(left[2], right[2]), Math.max(left[3], right[3])];
+}
+function unionOptionalBBox(boxes) {
+  let result;
+  for (const box of boxes) {
+    if (!box) continue;
+    result = result ? unionBBox2(result, box) : box;
+  }
+  return result;
 }
 function clampCount(value, fallback) {
   if (!Number.isFinite(value) || value <= 0) return fallback;
@@ -103705,7 +105984,16 @@ var WcsService = class {
         case "describeeocoverageset": {
           const ids = params.getAll("EOID").flatMap((value) => value.split(","));
           await this.authorize?.("DescribeEOCoverageSet", ids.map((id) => id.trim()).filter(Boolean), context);
-          return describeEOCoverageSet(params, context, version, { catalog: this.catalog, formats: this.formats });
+          return await describeEOCoverageSet(params, context, version, {
+            catalog: this.catalog,
+            formats: this.formats,
+            projection: this.projection
+          });
+        }
+        case "geteocoverageset": {
+          const ids = params.getAll("EOID").flatMap((value) => value.split(","));
+          await this.authorize?.("GetEOCoverageSet", ids.map((id) => id.trim()).filter(Boolean), context);
+          return await this.getEOCoverageSet(params, context, version);
         }
         default:
           throw new PlatformError(`Operation '${operation}' is not supported by WCS.`, {
@@ -103840,13 +106128,22 @@ var WcsService = class {
     if (version.startsWith("2.")) {
       xml.element("ows:Profile", "http://www.opengis.net/spec/WCS/2.0/conf/core", [], "ows");
       xml.element("ows:Profile", "http://www.opengis.net/spec/WCS_protocol-binding_get-kvp/1.0/conf/get-kvp", [], "ows");
+      xml.element("ows:Profile", "http://www.opengis.net/spec/WCS_service-extension_scaling/1.0/conf/scaling", [], "ows");
+      xml.element(
+        "ows:Profile",
+        "http://www.opengis.net/spec/WCS_application-profile_earth-observation/1.0/conf/eowcs_get-kvp",
+        [],
+        "ows"
+      );
     }
     xml.element("ows:Fees", metadata.fees ?? "NONE", [], "ows");
     xml.element("ows:AccessConstraints", metadata.accessConstraints ?? "NONE", [], "ows");
     xml.close();
     appendServiceProvider(xml, metadata.contact, { title: metadata.title, site: metadata.onlineResource });
     xml.openNs("ows:OperationsMetadata", "ows");
-    for (const operation of ["GetCapabilities", "DescribeCoverage", "GetCoverage", "DescribeEOCoverageSet"]) {
+    const operations = ["GetCapabilities", "DescribeCoverage", "GetCoverage"];
+    if (version.startsWith("2.")) operations.push("DescribeEOCoverageSet", "GetEOCoverageSet");
+    for (const operation of operations) {
       xml.openNs("ows:Operation", "ows", [{ name: "name", value: operation }]);
       xml.openNs("ows:DCP", "ows");
       xml.openNs("ows:HTTP", "ows");
@@ -103867,10 +106164,25 @@ var WcsService = class {
     xml.element("ows:Value", "XML", [], "ows");
     xml.close();
     xml.close();
+    if (version.startsWith("2.")) {
+      xml.openNs("ows:Constraint", "ows", [{ name: "name", value: "ImplementsResultPaging" }]);
+      xml.element("ows:DefaultValue", "TRUE", [], "ows");
+      xml.close();
+      xml.openNs("ows:Constraint", "ows", [{ name: "name", value: "CountDefault" }]);
+      xml.element("ows:DefaultValue", "100", [], "ows");
+      xml.close();
+    }
     xml.close();
     if (version.startsWith("2.")) {
       xml.openNs("wcs:ServiceMetadata", "wcs");
       for (const format of this.formats) xml.element("wcs:formatSupported", format, [], "wcs");
+      xml.declareNamespace("wcseo", "http://www.opengis.net/wcseo/1.0");
+      xml.openNs("wcseo:wcseoMetadata", "wcseo");
+      for (const packageFormat of ["application/zip", "multipart/related"]) {
+        xml.element("wcseo:packageFormatSupported", packageFormat, [], "wcseo");
+      }
+      xml.element("wcseo:defaultPackageFormat", "application/zip", [], "wcseo");
+      xml.close();
       const supportedCrs = /* @__PURE__ */ new Set();
       for (const coverage of coverages) {
         if (coverage.srs) supportedCrs.add(coverage.srs);
@@ -103921,7 +106233,8 @@ var WcsService = class {
         current ? [Math.min(current[0], box[0]), Math.min(current[1], box[1]), Math.max(current[2], box[2]), Math.max(current[3], box[3])] : box
       );
     }
-    if (series.size > 0) {
+    const mosaics = listStitchedMosaics(this.catalog, context);
+    if (series.size > 0 || mosaics.length > 0) {
       xml.openNs("wcs:Extension", "wcs");
       for (const [id, box] of [...series.entries()].sort(([left], [right]) => left.localeCompare(right))) {
         xml.openNs("eowcs:DatasetSeries", "eowcs");
@@ -103932,6 +106245,19 @@ var WcsService = class {
         xml.close();
         xml.close();
         xml.element("eowcs:DatasetSeriesId", id, [], "eowcs");
+        xml.close();
+      }
+      for (const mosaic of mosaics) {
+        xml.openNs("eowcs:StitchedMosaic", "eowcs");
+        if (mosaic.bbox) {
+          xml.openNs("gml:boundedBy", "gml");
+          xml.openNs("gml:Envelope", "gml", [{ name: "srsName", value: "EPSG:4326" }]);
+          xml.element("gml:lowerCorner", `${mosaic.bbox[0]} ${mosaic.bbox[1]}`, [], "gml");
+          xml.element("gml:upperCorner", `${mosaic.bbox[2]} ${mosaic.bbox[3]}`, [], "gml");
+          xml.close();
+          xml.close();
+        }
+        xml.element("eowcs:StitchedMosaicId", mosaic.id, [], "eowcs");
         xml.close();
       }
       xml.close();
@@ -103966,12 +106292,12 @@ var WcsService = class {
         xml2.element("gml:pos", `${bbox[2]} ${bbox[3]}`, [], "gml");
         xml2.close();
         xml2.close();
-        const timeDimension = (coverage.dimensions ?? []).find(
+        const timeDimension2 = (coverage.dimensions ?? []).find(
           (dimension) => dimension.type === "time" && dimension.enabled !== false && (dimension.values?.length ?? 0) > 0
         );
-        if (timeDimension) {
+        if (timeDimension2) {
           xml2.open("temporalDomain", [], { namespace: "" });
-          for (const value of timeDimension.values ?? []) xml2.element("timePosition", value, [], "");
+          for (const value of timeDimension2.values ?? []) xml2.element("timePosition", value, [], "");
           xml2.close();
         }
         xml2.close();
@@ -104006,19 +106332,19 @@ var WcsService = class {
       xml.element("gml:upperCorner", `${bbox[2]} ${bbox[3]}`, [], "gml");
       xml.close();
       xml.close();
-      const timeDimension = (coverage.dimensions ?? []).find(
+      const timeDimension2 = (coverage.dimensions ?? []).find(
         (dimension) => dimension.type === "time" && dimension.enabled !== false && (dimension.values?.length ?? 0) > 0
       );
-      const timeSlices = timeDimension?.values?.length ?? 0;
+      const timeSlices = timeDimension2?.values?.length ?? 0;
       xml.openNs("gml:domainSet", "gml");
-      xml.openNs("gml:RectifiedGrid", "gml", [{ name: "dimension", value: timeDimension ? "3" : "2" }]);
+      xml.openNs("gml:RectifiedGrid", "gml", [{ name: "dimension", value: timeDimension2 ? "3" : "2" }]);
       xml.openNs("gml:limits", "gml");
       xml.openNs("gml:GridEnvelope", "gml");
-      xml.element("gml:low", timeDimension ? "0 0 0" : "0 0", [], "gml");
-      xml.element("gml:high", timeDimension ? `999 999 ${Math.max(0, timeSlices - 1)}` : "999 999", [], "gml");
+      xml.element("gml:low", timeDimension2 ? "0 0 0" : "0 0", [], "gml");
+      xml.element("gml:high", timeDimension2 ? `999 999 ${Math.max(0, timeSlices - 1)}` : "999 999", [], "gml");
       xml.close();
       xml.close();
-      xml.element("gml:axisLabels", timeDimension ? `x y ${timeDimension.name}` : "x y", [], "gml");
+      xml.element("gml:axisLabels", timeDimension2 ? `x y ${timeDimension2.name}` : "x y", [], "gml");
       xml.close();
       xml.close();
       xml.openNs("wcs:ServiceParameters", "wcs");
@@ -104079,11 +106405,21 @@ var WcsService = class {
     }
     let width = params.getInt("WIDTH", 0);
     let height = params.getInt("HEIGHT", 0);
+    const spanX = Math.abs(bbox[2] - bbox[0]);
+    const spanY = Math.abs(bbox[3] - bbox[1]);
+    const nativeWidth = Math.max(1, Math.round(spanX / metadata.resolutionX));
+    const nativeHeight = Math.max(1, Math.round(spanY / metadata.resolutionY));
     if (width <= 0 || height <= 0) {
-      const spanX = Math.abs(bbox[2] - bbox[0]);
-      const spanY = Math.abs(bbox[3] - bbox[1]);
-      width = Math.max(1, Math.round(spanX / metadata.resolutionX));
-      height = Math.max(1, Math.round(spanY / metadata.resolutionY));
+      width = nativeWidth;
+      height = nativeHeight;
+    }
+    const scaled = parseScaling(params, version, nativeWidth, nativeHeight);
+    if (scaled) {
+      if (params.getInt("WIDTH", 0) > 0 || params.getInt("HEIGHT", 0) > 0) {
+        throw invalidParameterValue("WIDTH/HEIGHT", "WIDTH/HEIGHT cannot be combined with the WCS 2.0.1 scaling extension.");
+      }
+      width = scaled.width;
+      height = scaled.height;
     }
     if (width * height > this.maxPixels) {
       throw invalidParameterValue("WIDTH/HEIGHT", `Requested raster exceeds the ${this.maxPixels} pixel budget.`);
@@ -104125,6 +106461,388 @@ var WcsService = class {
       noData: block.noData
     });
     return { status: 200, contentType: MIME.tiff, body: encoded.data };
+  }
+  /* ------------------------------- GetEOCoverageSet -------------------------------- */
+  /**
+   * EO-WCS `GetEOCoverageSet`（WCS 2.0.1）：选片 → 按 `format` 编码每个成员 →
+   * 打包为 `application/zip`（默认）或 `multipart/related`（`mediaType`）。
+   *
+   * Stitched Mosaic（LayerGroup 全为 Coverage 的 eoId）走同一选片后由
+   * `encodeStitchedMosaic` 在公共网格上拼接成**一个**覆盖输出。
+   */
+  async getEOCoverageSet(params, context, version) {
+    const selection = await selectEOCoverages(
+      params,
+      context,
+      version,
+      { catalog: this.catalog, formats: this.formats, projection: this.projection },
+      "GetEOCoverageSet"
+    );
+    for (const key of ["SCALING", "SCALESIZE", "SCALEFACTOR", "SCALEAXES", "SCALEEXTENT"]) {
+      if (params.get(key) !== void 0) {
+        throw new PlatformError(
+          `Scaling parameter '${key}' is not supported by GetEOCoverageSet; request a scaled GetCoverage per coverage instead.`,
+          { kind: "unsupported", code: "OperationNotSupported", locator: key }
+        );
+      }
+    }
+    const mediaTypeRaw = params.get("MEDIATYPE")?.trim().toLowerCase();
+    if (mediaTypeRaw && mediaTypeRaw !== "multipart/related") {
+      throw invalidParameterValue(
+        "MEDIATYPE",
+        `Unsupported mediaType '${params.get("MEDIATYPE")}'. Only multipart/related is supported.`
+      );
+    }
+    const packageFormatRaw = params.get("PACKAGEFORMAT")?.trim().toLowerCase();
+    const packageFormat = packageFormatRaw || "application/zip";
+    if (!["application/zip", "application/x-zip-compressed", "multipart/related"].includes(packageFormat)) {
+      throw invalidParameterValue(
+        "PACKAGEFORMAT",
+        `Unsupported packageFormat '${params.get("PACKAGEFORMAT")}'. Supported: application/zip, multipart/related.`
+      );
+    }
+    const multipart = mediaTypeRaw === "multipart/related" || packageFormat === "multipart/related";
+    const formatRaw = (params.get("FORMAT") ?? MIME.tiff).trim().toLowerCase();
+    const format = normalizeWcsFormat(formatRaw);
+    if (!format || !this.formats.includes(format)) {
+      throw invalidParameterValue("FORMAT", `Format '${formatRaw}' is not supported. Supported: ${this.formats.join(", ")}.`);
+    }
+    const applySubsetRaw = params.get("APPLYSUBSET")?.trim().toLowerCase();
+    let applySubset = true;
+    if (applySubsetRaw !== void 0 && applySubsetRaw !== "") {
+      if (["true", "1", "yes"].includes(applySubsetRaw)) applySubset = true;
+      else if (["false", "0", "no"].includes(applySubsetRaw)) applySubset = false;
+      else throw invalidParameterValue("APPLYSUBSET", "applySubset must be 'true' or 'false'.");
+    }
+    const outputCrsRaw = params.get("OUTPUTCRS")?.trim();
+    let outputCrs;
+    if (outputCrsRaw) {
+      const resolved = await this.projection.tryResolveCrs(outputCrsRaw);
+      if (!resolved) throw invalidParameterValue("OUTPUTCRS", `Unknown CRS '${outputCrsRaw}'.`);
+      outputCrs = resolved.code;
+    }
+    const interpolationRaw = params.get("INTERPOLATION")?.trim();
+    let resampling;
+    if (interpolationRaw) {
+      const normalized = interpolationRaw.toUpperCase();
+      if (normalized === "NEAREST") resampling = "nearest";
+      else if (normalized === "BILINEAR" || normalized === "LINEAR") resampling = "bilinear";
+      else if (normalized === "BICUBIC" || normalized === "BICUBIC2" || normalized === "CUBIC") resampling = "cubic";
+      else if (normalized === "AVERAGE") resampling = "average";
+      else {
+        throw invalidParameterValue(
+          "INTERPOLATION",
+          `Unsupported interpolation '${interpolationRaw}'. Supported: NEAREST, BILINEAR, BICUBIC, BICUBIC2, AVERAGE.`
+        );
+      }
+    }
+    const options = {
+      format,
+      applySubset,
+      query: selection.query,
+      ...outputCrs ? { outputCrs } : {},
+      ...resampling ? { resampling } : {},
+      context
+    };
+    const items = [];
+    const processed = /* @__PURE__ */ new Set();
+    for (let index = 0; index < selection.entries.length; index += 1) {
+      if (processed.has(index)) continue;
+      const entry = selection.entries[index];
+      if (entry.mosaic) {
+        const groupIndices = [];
+        for (let cursor = index; cursor < selection.entries.length; cursor += 1) {
+          if (selection.entries[cursor].mosaic === entry.mosaic && !processed.has(cursor)) {
+            groupIndices.push(cursor);
+            processed.add(cursor);
+          }
+        }
+        const groupEntries = groupIndices.map((cursor) => selection.entries[cursor]);
+        const encoded = await this.encodeStitchedMosaic(entry.mosaic, groupEntries, options);
+        if (encoded) {
+          items.push({
+            id: entry.mosaic,
+            coverageIds: groupEntries.map((member) => coverageId(member.coverage)),
+            stitched: true,
+            ...encoded
+          });
+        }
+      } else {
+        processed.add(index);
+        const encoded = await this.encodeEoCoverage(entry.coverage, options);
+        if (encoded) {
+          items.push({
+            id: coverageId(entry.coverage),
+            coverageIds: [coverageId(entry.coverage)],
+            ...encoded
+          });
+        }
+      }
+    }
+    const manifest = buildEoPackageManifest(selection, items);
+    if (multipart) {
+      const boundary = `eowcs_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+      const chunks = [];
+      const pushPart = (headers, data) => {
+        chunks.push(Buffer.from(`--${boundary}\r
+${headers.join("\r\n")}\r
+\r
+`, "utf8"));
+        chunks.push(data);
+        chunks.push(Buffer.from("\r\n", "utf8"));
+      };
+      pushPart(
+        [
+          "Content-Type: application/xml; charset=UTF-8",
+          "Content-ID: <manifest>",
+          "Content-Location: manifest.xml"
+        ],
+        Buffer.from(manifest, "utf8")
+      );
+      items.forEach((item, itemIndex) => {
+        pushPart(
+          [
+            `Content-Type: ${item.mime}`,
+            `Content-ID: <coverage-${itemIndex}>`,
+            `Content-Location: ${item.file}`,
+            "Content-Transfer-Encoding: binary"
+          ],
+          item.data
+        );
+      });
+      chunks.push(Buffer.from(`--${boundary}--\r
+`, "utf8"));
+      return {
+        status: 200,
+        contentType: `multipart/related; boundary="${boundary}"; type="application/xml"; start="<manifest>"`,
+        body: Buffer.concat(chunks)
+      };
+    }
+    const entries2 = [
+      { name: "manifest.xml", data: Buffer.from(manifest, "utf8") },
+      ...items.map((item) => ({ name: item.file, data: item.data }))
+    ];
+    return { status: 200, contentType: "application/zip", body: zipArchive(entries2) };
+  }
+  /** 编码单个 EO Coverage（按 `applySubset` 做时空裁剪后读取）。 */
+  async encodeEoCoverage(coverage, options) {
+    const layer = this.requireCoverage(coverageId(coverage), options.context);
+    const metadata = await this.coverageService.inspect(layer);
+    const targetCrs = options.outputCrs ?? metadata.crs;
+    const own = await this.projectBBox(metadata.bbox, metadata.crs, targetCrs);
+    let bbox = own;
+    if (options.applySubset && options.query.spatial) {
+      const trim = await this.projectBBox(options.query.spatial, "EPSG:4326", targetCrs);
+      const cropped = intersectBBox(own, trim);
+      if (!cropped) return void 0;
+      bbox = cropped;
+    }
+    const bands = options.applySubset && options.query.temporal ? selectEoTimeBands(coverage, options.query.temporal) : void 0;
+    const spanX = Math.abs(bbox[2] - bbox[0]);
+    const spanY = Math.abs(bbox[3] - bbox[1]);
+    const fullSpanX = Math.abs(own[2] - own[0]) || spanX;
+    const fullSpanY = Math.abs(own[3] - own[1]) || spanY;
+    const width = Math.max(1, Math.round(metadata.width * (spanX / fullSpanX)));
+    const height = Math.max(1, Math.round(metadata.height * (spanY / fullSpanY)));
+    if (width * height > this.maxPixels) {
+      throw invalidParameterValue(
+        "FORMAT",
+        `Requested coverage '${coverageId(coverage)}' exceeds the ${this.maxPixels} pixel budget.`
+      );
+    }
+    const block = await this.coverageService.read(layer, {
+      bbox,
+      width,
+      height,
+      crs: targetCrs,
+      ...bands ? { bands } : {},
+      ...options.resampling ? { resampling: options.resampling } : {},
+      maxPixels: this.maxPixels
+    });
+    const data = await this.encodeRasterBlock(options.format, block, bbox, targetCrs, coverage, bands);
+    return {
+      file: eoFileName(coverage.workspace, coverage.name, options.format),
+      mime: options.format,
+      data
+    };
+  }
+  /**
+   * Stitched Mosaic：把同一 Stitched Mosaic 下的多个 Coverage 在公共目标网格上拼接成一个覆盖。
+   *
+   * 网格：成员投影到 `outputCrs`（默认首个成员原生 CRS）后的联合包络 × 成员中最细分辨率；
+   * 重叠区域采用"先到有效像素优先"，nodata 像素不覆盖已有值；空像素写 nodata。
+   * 成员波段数必须一致（否则明确报不支持，不做静默截断）。
+   */
+  async encodeStitchedMosaic(mosaicId, entries2, options) {
+    const gathered = [];
+    for (const entry of entries2) {
+      const layer = this.requireCoverage(coverageId(entry.coverage), options.context);
+      const metadata = await this.coverageService.inspect(layer);
+      gathered.push({ coverage: entry.coverage, layer, metadata });
+    }
+    if (gathered.length === 0) return void 0;
+    const targetCrs = options.outputCrs ?? gathered[0].metadata.crs;
+    const trimTarget = options.applySubset && options.query.spatial ? await this.projectBBox(options.query.spatial, "EPSG:4326", targetCrs) : void 0;
+    const members = [];
+    for (const item of gathered) {
+      const own = await this.projectBBox(item.metadata.bbox, item.metadata.crs, targetCrs);
+      const bbox = trimTarget ? intersectBBox(own, trimTarget) : own;
+      if (!bbox) continue;
+      const bands = options.applySubset && options.query.temporal ? selectEoTimeBands(item.coverage, options.query.temporal) : void 0;
+      members.push({ layer: item.layer, metadata: item.metadata, fullBbox: own, bbox, ...bands ? { bands } : {} });
+    }
+    if (members.length === 0) return void 0;
+    const bandCounts = members.map((member) => member.bands ? member.bands.length : member.metadata.bands.length);
+    const bandCount = bandCounts[0];
+    if (bandCount < 1 || bandCounts.some((count) => count !== bandCount)) {
+      throw new PlatformError(
+        `Stitched mosaic '${mosaicId}' members must expose the same number of bands (got ${bandCounts.join(", ")}).`,
+        { kind: "unsupported", code: "OperationNotSupported", locator: "EOID" }
+      );
+    }
+    let resolutionX = Number.POSITIVE_INFINITY;
+    let resolutionY = Number.POSITIVE_INFINITY;
+    let union;
+    for (const member of members) {
+      const spanX2 = Math.abs(member.fullBbox[2] - member.fullBbox[0]);
+      const spanY2 = Math.abs(member.fullBbox[3] - member.fullBbox[1]);
+      const resX = member.metadata.width > 0 && spanX2 > 0 ? spanX2 / member.metadata.width : member.metadata.resolutionX;
+      const resY = member.metadata.height > 0 && spanY2 > 0 ? spanY2 / member.metadata.height : member.metadata.resolutionY;
+      if (Number.isFinite(resX) && resX > 0) resolutionX = Math.min(resolutionX, resX);
+      if (Number.isFinite(resY) && resY > 0) resolutionY = Math.min(resolutionY, resY);
+      union = union ? unionBBoxBbox(union, member.bbox) : member.bbox;
+    }
+    if (!union || !Number.isFinite(resolutionX) || !Number.isFinite(resolutionY)) {
+      throw new PlatformError(`Stitched mosaic '${mosaicId}' has no usable resolution.`, {
+        kind: "validation",
+        code: "InvalidParameterValue",
+        locator: "EOID"
+      });
+    }
+    const spanX = Math.abs(union[2] - union[0]);
+    const spanY = Math.abs(union[3] - union[1]);
+    const width = Math.max(1, Math.round(spanX / resolutionX));
+    const height = Math.max(1, Math.round(spanY / resolutionY));
+    if (width * height > this.maxPixels) {
+      throw invalidParameterValue(
+        "EOID",
+        `Stitched mosaic '${mosaicId}' output ${width}x${height} exceeds the ${this.maxPixels} pixel budget.`
+      );
+    }
+    const cellX = spanX / width;
+    const cellY = spanY / height;
+    const commonNoData = members[0].metadata.noData ?? null;
+    const outputBands = [];
+    for (let band = 0; band < bandCount; band += 1) {
+      const array = new Float32Array(width * height);
+      if (commonNoData !== null) array.fill(commonNoData);
+      outputBands.push(array);
+    }
+    const occupied = new Uint8Array(width * height);
+    for (const member of members) {
+      const colStart = Math.max(0, Math.round((member.bbox[0] - union[0]) / cellX));
+      const colEnd = Math.min(width, Math.round((member.bbox[2] - union[0]) / cellX));
+      const rowStart = Math.max(0, Math.round((union[3] - member.bbox[3]) / cellY));
+      const rowEnd = Math.min(height, Math.round((union[3] - member.bbox[1]) / cellY));
+      const tileWidth = colEnd - colStart;
+      const tileHeight = rowEnd - rowStart;
+      if (tileWidth < 1 || tileHeight < 1) continue;
+      const tileBBox2 = [
+        union[0] + colStart * cellX,
+        union[3] - rowEnd * cellY,
+        union[0] + colEnd * cellX,
+        union[3] - rowStart * cellY
+      ];
+      const block = await this.coverageService.read(member.layer, {
+        bbox: tileBBox2,
+        width: tileWidth,
+        height: tileHeight,
+        crs: targetCrs,
+        ...member.bands ? { bands: member.bands } : {},
+        ...options.resampling ? { resampling: options.resampling } : {},
+        maxPixels: this.maxPixels
+      });
+      if (block.bands.length !== bandCount) {
+        throw new PlatformError(
+          `Stitched mosaic '${mosaicId}' member returned ${block.bands.length} bands, expected ${bandCount}.`,
+          { kind: "unsupported", code: "OperationNotSupported", locator: "EOID" }
+        );
+      }
+      const memberNoData = block.noData;
+      for (let row = 0; row < tileHeight; row += 1) {
+        for (let column = 0; column < tileWidth; column += 1) {
+          const globalIndex = (rowStart + row) * width + (colStart + column);
+          if (occupied[globalIndex]) continue;
+          const sourceIndex = row * tileWidth + column;
+          const values2 = [];
+          let valid = true;
+          for (let band = 0; band < bandCount; band += 1) {
+            const value = block.bands[band][sourceIndex];
+            if (!Number.isFinite(value) || memberNoData !== null && value === memberNoData) {
+              valid = false;
+              break;
+            }
+            values2.push(value);
+          }
+          if (!valid) continue;
+          for (let band = 0; band < bandCount; band += 1) outputBands[band][globalIndex] = values2[band];
+          occupied[globalIndex] = 1;
+        }
+      }
+    }
+    const mosaicBlock = {
+      width,
+      height,
+      bands: outputBands,
+      bbox: union,
+      crs: targetCrs,
+      noData: commonNoData,
+      dataType: members[0].metadata.dataType
+    };
+    const data = await this.encodeRasterBlock(options.format, mosaicBlock, union, targetCrs);
+    const [workspace, ...rest] = mosaicId.includes(":") ? mosaicId.split(":") : [void 0, mosaicId];
+    const name2 = rest.length > 0 ? rest.join("_") : mosaicId;
+    return {
+      file: eoFileName(workspace, name2, options.format),
+      mime: options.format,
+      data
+    };
+  }
+  /** 把栅格块编码成请求格式（PNG / NetCDF / GeoTIFF）。 */
+  async encodeRasterBlock(format, block, bbox, crs, coverage, bands) {
+    if (format === MIME.png) {
+      const image = await this.coverageService.toImage(block, {});
+      return image.data;
+    }
+    if (format === MIME.netcdf) {
+      const { NetCdfWriter: NetCdfWriter2 } = await Promise.resolve().then(() => (init_src2(), src_exports2));
+      const dimension = coverage?.dimensions?.find((entry) => entry.type === "time") ?? coverage?.dimensions?.[0];
+      const encoded2 = new NetCdfWriter2().encodeBlock(block, {
+        epsg: epsgOf(crs),
+        bbox,
+        noData: block.noData,
+        ...block.bands.length > 1 ? {
+          dimensionName: dimension?.name ?? "band",
+          ...dimension ? {
+            dimensionValues: (bands ?? dimension.bands ?? []).map(
+              (band) => valueForBand(dimension, band)
+            )
+          } : {}
+        } : {}
+      });
+      return encoded2.data;
+    }
+    const { GeoTiffWriter: GeoTiffWriter2 } = await Promise.resolve().then(() => (init_src2(), src_exports2));
+    const encoded = new GeoTiffWriter2().encodeBlock(block, {
+      epsg: epsgOf(crs),
+      bbox,
+      noData: block.noData
+    });
+    return encoded.data;
+  }
+  async projectBBox(bbox, source, target) {
+    if (await this.projection.isEquivalent(source, target)) return bbox;
+    return this.projection.transformBBox(bbox, source, target);
   }
   /* ------------------------------------ helpers ------------------------------------ */
   requireCoverage(name2, context) {
@@ -104288,6 +107006,159 @@ function epsgOf(crs) {
 function valueForBand(dimension, band) {
   const position = dimension.bands ? dimension.bands.indexOf(band) : band - 1;
   return dimension.values?.[position] ?? String(band);
+}
+function scalingAxis(raw, parameter) {
+  const label = raw.trim().replace(/^https?:\/\/www\.opengis\.net\/def\/axis\/OGC\/1\//i, "").toLowerCase();
+  if (["i", "x", "e", "east", "lon", "long", "longitude"].includes(label)) return "width";
+  if (["j", "y", "n", "north", "lat", "latitude"].includes(label)) return "height";
+  throw invalidParameterValue(
+    parameter,
+    `Unknown scaling axis '${raw}'. Use i (or x) for columns and j (or y) for rows.`
+  );
+}
+function parseAxisAssignments(value, parameter) {
+  const entries2 = value.split(",").map((entry) => entry.trim());
+  if (entries2.length === 0 || entries2.some((entry) => entry === "")) {
+    throw invalidParameterValue(parameter, `${parameter} must be a comma-separated list of axis(value) entries.`);
+  }
+  const seen = /* @__PURE__ */ new Set();
+  return entries2.map((entry) => {
+    const match = /^([^()]+)\(([^()]*)\)$/.exec(entry);
+    if (!match) throw invalidParameterValue(parameter, `Invalid ${parameter} entry '${entry}'. Expected axis(value).`);
+    const axis = scalingAxis(match[1], parameter);
+    if (seen.has(axis)) throw invalidParameterValue(parameter, `Duplicate scaling axis '${match[1].trim()}' in ${parameter}.`);
+    seen.add(axis);
+    return { axis, inner: match[2].trim(), rawAxis: match[1].trim() };
+  });
+}
+function parsePositiveNumber(value, parameter) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    throw invalidParameterValue(parameter, `${parameter} must be a positive number, got '${value}'.`);
+  }
+  return parsed;
+}
+function parseScaling(params, version, nativeWidth, nativeHeight) {
+  const keys = ["SCALESIZE", "SCALEFACTOR", "SCALEAXES", "SCALEEXTENT"];
+  const present = keys.filter((key2) => params.get(key2) !== void 0);
+  if (present.length === 0) return void 0;
+  if (version !== "2.0.1") {
+    throw invalidParameterValue(present[0], `Scaling extension parameter '${present[0]}' is only supported by WCS 2.0.1.`);
+  }
+  if (present.length > 1) {
+    throw invalidParameterValue("SCALING", `Only one scaling parameter may be given, got: ${present.join(", ")}.`);
+  }
+  const key = present[0];
+  const value = params.get(key);
+  if (key === "SCALEFACTOR") {
+    const factor = parsePositiveNumber(value.trim(), key);
+    return {
+      width: Math.max(1, Math.round(nativeWidth / factor)),
+      height: Math.max(1, Math.round(nativeHeight / factor))
+    };
+  }
+  const assignments = parseAxisAssignments(value, key);
+  let width = nativeWidth;
+  let height = nativeHeight;
+  for (const assignment of assignments) {
+    if (key === "SCALESIZE") {
+      if (!/^\d+$/.test(assignment.inner)) {
+        throw invalidParameterValue(key, `${key} axis '${assignment.rawAxis}' size must be a positive integer, got '${assignment.inner}'.`);
+      }
+      const size = Number(assignment.inner);
+      if (size <= 0) {
+        throw invalidParameterValue(key, `${key} axis '${assignment.rawAxis}' size must be a positive integer, got '${assignment.inner}'.`);
+      }
+      if (assignment.axis === "width") width = size;
+      else height = size;
+      continue;
+    }
+    if (key === "SCALEAXES") {
+      const factor = parsePositiveNumber(assignment.inner, key);
+      if (assignment.axis === "width") width = Math.max(1, Math.round(nativeWidth / factor));
+      else height = Math.max(1, Math.round(nativeHeight / factor));
+      continue;
+    }
+    const extent = /^(\d+):(\d+)$/.exec(assignment.inner);
+    if (!extent) {
+      throw invalidParameterValue(key, `${key} entry for '${assignment.rawAxis}' must be lo:hi with non-negative integers, got '${assignment.inner}'.`);
+    }
+    const low = Number(extent[1]);
+    const high = Number(extent[2]);
+    if (high < low) {
+      throw invalidParameterValue(key, `${key} entry for '${assignment.rawAxis}' has high (${high}) < low (${low}).`);
+    }
+    if (assignment.axis === "width") width = high - low + 1;
+    else height = high - low + 1;
+  }
+  return { width, height };
+}
+function normalizeWcsFormat(format) {
+  if (format.includes("png")) return MIME.png;
+  if (format.includes("tif") || format.includes("geotiff")) return MIME.tiff;
+  if (format.includes("netcdf") || format === "nc") return MIME.netcdf;
+  return void 0;
+}
+function intersectBBox(left, right) {
+  const minX = Math.max(left[0], right[0]);
+  const minY = Math.max(left[1], right[1]);
+  const maxX = Math.min(left[2], right[2]);
+  const maxY = Math.min(left[3], right[3]);
+  if (minX >= maxX || minY >= maxY) return void 0;
+  return [minX, minY, maxX, maxY];
+}
+function unionBBoxBbox(left, right) {
+  return [Math.min(left[0], right[0]), Math.min(left[1], right[1]), Math.max(left[2], right[2]), Math.max(left[3], right[3])];
+}
+function selectEoTimeBands(coverage, temporal) {
+  const dimension = coverage.dimensions?.find(
+    (entry) => entry.type === "time" && entry.enabled !== false && (entry.values?.length ?? 0) > 0
+  );
+  if (!dimension?.values || dimension.values.length === 0) return void 0;
+  const selected = [];
+  dimension.values.forEach((value, index) => {
+    const parsed = Date.parse(value);
+    if (!Number.isFinite(parsed)) return;
+    if (parsed < temporal.start || parsed > temporal.end) return;
+    const band = dimension.bands?.[index] ?? index + 1;
+    if (!selected.includes(band)) selected.push(band);
+  });
+  return selected.length > 0 ? selected : void 0;
+}
+function eoFileName(workspace, name2, format) {
+  const extension = format === MIME.png ? "png" : format === MIME.netcdf ? "nc" : "tif";
+  const base = `${workspace ? `${workspace}_` : ""}${name2}`.replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "coverage";
+  return `${base}.${extension}`;
+}
+function buildEoPackageManifest(selection, items) {
+  const xml = new XmlBuilder();
+  xml.declareNamespace("eowcs", "http://www.opengis.net/eowcs/2.0");
+  xml.declareNamespace("wcs", "http://www.opengis.net/wcs/2.0");
+  xml.open(
+    "eowcs:EOCoverageSet",
+    [
+      { name: "numberMatched", value: String(selection.totalMatched) },
+      { name: "numberReturned", value: String(items.length) },
+      { name: "startIndex", value: String(selection.startIndex) }
+    ],
+    { namespaces: ["eowcs", "wcs"] }
+  );
+  for (const item of items) {
+    xml.openNs("eowcs:CoverageInfo", "eowcs");
+    xml.element("wcs:CoverageId", item.id, [], "wcs");
+    if (item.stitched) {
+      xml.element("eowcs:StitchedMosaic", "true", [], "eowcs");
+      for (const member of item.coverageIds) {
+        xml.element("eowcs:MemberCoverageId", member, [], "eowcs");
+      }
+    }
+    xml.element("eowcs:FileName", item.file, [], "eowcs");
+    xml.element("eowcs:MimeType", item.mime, [], "eowcs");
+    xml.element("eowcs:ByteSize", String(item.data.length), [], "eowcs");
+    xml.close();
+  }
+  xml.close();
+  return xml.toString();
 }
 
 // packages/protocols-wmts/src/service.ts
@@ -104899,25 +107770,27 @@ var OgcApiFeaturesService = class {
     this.catalog = options.catalog;
     this.featureService = options.featureService;
     this.projection = options.projection;
-    this.basePath = options.basePath ?? "/ogc/features";
+    this.basePath = options.basePath ?? "/ogc/features/v1";
     this.defaultLimit = options.defaultLimit ?? 10;
     this.maxLimit = options.maxLimit ?? 1e4;
   }
   async handle(path, params, context) {
     try {
       const normalized = path.split("?")[0].replace(/^.*?\/ogc\/features/, "").replace(/\/+$/, "") || "/";
-      const segments = normalized.split("/").filter(Boolean);
-      if (segments.length === 0) return this.landing(context);
-      if (segments[0] === "conformance") return this.conformance();
+      const rawSegments = normalized.split("/").filter(Boolean);
+      const segments = rawSegments[0] === "v1" ? rawSegments.slice(1) : rawSegments;
+      const format = resolveOutputFormat(params, context);
+      if (segments.length === 0) return this.landing(context, format);
+      if (segments[0] === "conformance") return this.conformance(this.baseFor(context), format);
       if (segments[0] === "api") return this.openapi(context);
       if (segments[0] === "collections") {
-        if (segments.length === 1) return this.collections(context);
+        if (segments.length === 1) return this.collections(context, format);
         const collectionId = decodeURIComponent(segments[1]);
-        if (segments.length === 2) return this.collection(collectionId, context);
+        if (segments.length === 2) return this.collection(collectionId, context, format);
         if (segments[2] === "items") {
-          if (segments.length === 3) return await this.items(collectionId, params, context);
+          if (segments.length === 3) return await this.items(collectionId, params, context, format);
           const featureId = decodeURIComponent(segments[3]);
-          return await this.item(collectionId, featureId, params, context);
+          return await this.item(collectionId, featureId, params, context, format);
         }
       }
       throw notFoundError(`Unknown OGC API path '${path}'.`);
@@ -104927,13 +107800,23 @@ var OgcApiFeaturesService = class {
       return { status, contentType: MIME.jsonUtf8, body: JSON.stringify(error instanceof PlatformError ? error.toJSON() : { error: String(error) }, null, 2) };
     }
   }
-  landing(context) {
-    const base = `${context.baseUrl.replace(/\/$/, "")}${this.basePath}`;
-    return this.json({
+  /**
+   * 当前请求的 OGC API 根地址。工作区限定路径（`/geoserver/{workspace}/ogc/features/v1`）
+   * 生成的链接也留在该工作区下，与原版 GeoServer 的 URL 结构一致。
+   */
+  baseFor(context) {
+    const root = context.baseUrl.replace(/\/$/, "");
+    const workspace = context.workspace ? `/${encodeURIComponent(context.workspace)}` : "";
+    return `${root}${workspace}${this.basePath}`;
+  }
+  landing(context, format) {
+    const base = this.baseFor(context);
+    const payload = {
       title: this.catalog.getSettings().title ?? "GeoServer TypeScript Edition",
       description: "OGC API - Features endpoint",
       links: [
         { href: `${base}?f=json`, rel: "self", type: MIME.json, title: "This document" },
+        { href: `${base}?f=html`, rel: "alternate", type: MIME.html, title: "This document (HTML)" },
         { href: `${base}/conformance?f=json`, rel: "conformance", type: MIME.json, title: "Conformance" },
         { href: `${base}/collections?f=json`, rel: "data", type: MIME.json, title: "Collections" },
         {
@@ -104949,20 +107832,23 @@ var OgcApiFeaturesService = class {
           title: "Conformance declaration"
         }
       ]
-    });
+    };
+    if (format === "html") return this.html(renderLandingHtml(payload, base));
+    return this.json(payload);
   }
   /**
    * 只声明真的实现了的一致性类。
    *
-   * 刻意**不声明** `cql2/conf/temporal-operators`（只支持瞬时谓词，没有区间代数）、
-   * `conf/functions`（函数目录不全）与 `conf/array-operators`（无数组类型）。
+   * 刻意**不声明** `cql2/conf/temporal-functions`（只支持瞬时谓词，没有区间代数）与
+   * `conf/functions`（函数目录不全）；数组谓词已按 CQL2 1.0 实现，声明 `conf/array-functions`。
    * 声明了却做不到，比少声明一条更糟：客户端会按声明去用，然后拿到 500 或空结果。
    */
-  conformance() {
-    return this.json({
+  conformance(base, format) {
+    const payload = {
       conformsTo: [
         "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/core",
         "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/oas30",
+        "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/html",
         "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/geojson",
         "http://www.opengis.net/spec/ogcapi-features-2/1.0/conf/crs",
         "http://www.opengis.net/spec/ogcapi-features-3/1.0/conf/filter",
@@ -104971,48 +107857,76 @@ var OgcApiFeaturesService = class {
         "http://www.opengis.net/spec/cql2/1.0/conf/cql2-text",
         "http://www.opengis.net/spec/cql2/1.0/conf/cql2-json",
         "http://www.opengis.net/spec/cql2/1.0/conf/arithmetic",
-        "http://www.opengis.net/spec/cql2/1.0/conf/spatial-operators"
+        "http://www.opengis.net/spec/cql2/1.0/conf/spatial-operators",
+        "http://www.opengis.net/spec/cql2/1.0/conf/array-functions"
       ]
-    });
+    };
+    if (format === "html") return this.html(renderConformanceHtml(payload, base));
+    return this.json(payload);
   }
-  collections(context) {
-    const base = `${context.baseUrl.replace(/\/$/, "")}${this.basePath}`;
+  collections(context, format) {
+    const base = this.baseFor(context);
     const collections = this.catalog.listFeatureTypes(context.workspace ? { workspace: context.workspace } : {}).filter((featureType) => featureType.enabled !== false).map((featureType) => {
       const id = `${featureType.workspace}:${featureType.name}`;
       return {
         id,
         title: featureType.title ?? featureType.name,
         description: featureType.abstract ?? "",
-        ...featureType.latLonBoundingBox ? { extent: { spatial: { bbox: [featureType.latLonBoundingBox], crs: "http://www.opengis.net/def/crs/OGC/1.3/CRS84" } } } : {},
+        ...hasExtent(featureType) ? {
+          extent: {
+            ...featureType.latLonBoundingBox ? { spatial: { bbox: [featureType.latLonBoundingBox], crs: "http://www.opengis.net/def/crs/OGC/1.3/CRS84" } } : {},
+            ...temporalExtent2(featureType) ? { temporal: temporalExtent2(featureType) } : {}
+          }
+        } : {},
         crs: ["http://www.opengis.net/def/crs/OGC/1.3/CRS84", `http://www.opengis.net/def/crs/EPSG/0/${featureType.srs.split(":")[1] ?? "4326"}`],
         links: [
           { href: `${base}/collections/${encodeURIComponent(id)}?f=json`, rel: "self", type: MIME.json },
-          { href: `${base}/collections/${encodeURIComponent(id)}/items?f=json`, rel: "items", type: MIME.geoJson }
+          { href: `${base}/collections/${encodeURIComponent(id)}?f=html`, rel: "alternate", type: MIME.html },
+          { href: `${base}/collections/${encodeURIComponent(id)}/items?f=json`, rel: "items", type: MIME.geoJson },
+          { href: `${base}/collections/${encodeURIComponent(id)}/items?f=html`, rel: "items", type: MIME.html }
         ]
       };
     });
-    return this.json({ links: [{ href: `${base}/collections?f=json`, rel: "self", type: MIME.json }], collections });
+    const payload = {
+      links: [
+        { href: `${base}/collections?f=json`, rel: "self", type: MIME.json },
+        { href: `${base}/collections?f=html`, rel: "alternate", type: MIME.html }
+      ],
+      collections
+    };
+    if (format === "html") return this.html(renderCollectionsHtml(payload, base));
+    return this.json(payload);
   }
-  collection(collectionId, context) {
+  collection(collectionId, context, format) {
     const resolved = this.requireCollection(collectionId, context);
-    const base = `${context.baseUrl.replace(/\/$/, "")}${this.basePath}`;
+    const base = this.baseFor(context);
     const bbox = resolved.featureType.latLonBoundingBox;
+    const temporal = temporalExtent2(resolved.featureType);
     const storageCrs = resolved.featureType.srs ?? "EPSG:4326";
-    return this.json({
+    const payload = {
       id: collectionId,
       title: resolved.featureType.title ?? resolved.featureType.name,
       description: resolved.featureType.abstract ?? "",
-      ...bbox ? { extent: { spatial: { bbox: [bbox], crs: CRS84_URI } } } : {},
+      ...bbox || temporal ? {
+        extent: {
+          ...bbox ? { spatial: { bbox: [bbox], crs: CRS84_URI } } : {},
+          ...temporal ? { temporal } : {}
+        }
+      } : {},
       itemType: "feature",
       crs: [CRS84_URI, toCrsUri(storageCrs)],
       storageCrs: toCrsUri(storageCrs),
       links: [
         { href: `${base}/collections/${encodeURIComponent(collectionId)}?f=json`, rel: "self", type: MIME.json },
-        { href: `${base}/collections/${encodeURIComponent(collectionId)}/items?f=json`, rel: "items", type: MIME.geoJson }
+        { href: `${base}/collections/${encodeURIComponent(collectionId)}?f=html`, rel: "alternate", type: MIME.html },
+        { href: `${base}/collections/${encodeURIComponent(collectionId)}/items?f=json`, rel: "items", type: MIME.geoJson },
+        { href: `${base}/collections/${encodeURIComponent(collectionId)}/items?f=html`, rel: "items", type: MIME.html }
       ]
-    });
+    };
+    if (format === "html") return this.html(renderCollectionHtml(payload, collectionId, base));
+    return this.json(payload);
   }
-  async items(collectionId, params, context) {
+  async items(collectionId, params, context, format) {
     const resolved = this.requireCollection(collectionId, context);
     const limit = Math.min(Math.max(params.getInt("LIMIT", this.defaultLimit), 1), this.maxLimit);
     const offset = Math.max(params.getInt("OFFSET", 0), 0);
@@ -105034,6 +107948,13 @@ var OgcApiFeaturesService = class {
       const language = resolveFilterLanguage(params.get("filter-lang"));
       filter = language === "cql2-json" ? parseCql2Json(filterParam) : parseCql2Text(filterParam, { defaultGeometry: "the_geom" });
     }
+    const datetimeParam = params.get("datetime");
+    const datetime = datetimeFilter(resolved.featureType, datetimeParam, collectionId);
+    if (datetime && filter) {
+      filter = { type: "logical", operator: "and", operands: [filter, datetime] };
+    } else if (datetime) {
+      filter = datetime;
+    }
     const result = await this.featureService.query(
       resolved,
       {
@@ -105045,11 +107966,12 @@ var OgcApiFeaturesService = class {
       },
       { requestCrs: bboxCrs.code, maxFeatures: this.maxLimit, ...context.readFilter ? { readFilter: context.readFilter } : {} }
     );
-    const base = `${context.baseUrl.replace(/\/$/, "")}${this.basePath}`;
-    const self2 = `${base}/collections/${encodeURIComponent(collectionId)}/items?limit=${limit}&offset=${offset}${bboxParam ? `&bbox=${bboxParam}` : ""}${crs.code === "CRS:84" ? "" : `&crs=${encodeURIComponent(crs.uri)}`}`;
+    const base = this.baseFor(context);
+    const self2 = `${base}/collections/${encodeURIComponent(collectionId)}/items?limit=${limit}&offset=${offset}${bboxParam ? `&bbox=${bboxParam}` : ""}${datetimeParam ? `&datetime=${encodeURIComponent(datetimeParam)}` : ""}${crs.code === "CRS:84" ? "" : `&crs=${encodeURIComponent(crs.uri)}`}`;
     const links = [
       { href: self2, rel: "self", type: MIME.geoJson },
-      { href: `${base}/collections/${encodeURIComponent(collectionId)}`, rel: "collection", type: MIME.json }
+      { href: `${self2}&f=html`, rel: "alternate", type: MIME.html },
+      { href: `${base}/collections/${encodeURIComponent(collectionId)}?f=html`, rel: "collection", type: MIME.html }
     ];
     if (offset + limit < (result.total ?? 0)) {
       links.push({ href: `${self2}&offset=${offset + limit}`, rel: "next", type: MIME.geoJson });
@@ -105071,6 +107993,14 @@ var OgcApiFeaturesService = class {
       links,
       features
     };
+    if (format === "html") {
+      return {
+        status: 200,
+        contentType: MIME.html,
+        headers: { "content-crs": `<${crs.uri}>` },
+        body: renderItemsHtml(body, collectionId, base)
+      };
+    }
     return {
       status: 200,
       contentType: MIME.geoJson,
@@ -105078,7 +108008,7 @@ var OgcApiFeaturesService = class {
       body: JSON.stringify(body)
     };
   }
-  async item(collectionId, featureId, params, context) {
+  async item(collectionId, featureId, params, context, format) {
     const resolved = this.requireCollection(collectionId, context);
     const crs = await this.resolveCrs(params.get("crs"), "crs");
     const features = await this.featureService.getById(resolved, [featureId], {
@@ -105087,16 +108017,38 @@ var OgcApiFeaturesService = class {
     });
     const feature = features[0];
     if (!feature) throw notFoundError(`Feature '${featureId}' not found in collection '${collectionId}'.`);
+    const base = this.baseFor(context);
+    const payload = {
+      type: "Feature",
+      id: feature.id,
+      geometry: crs.axisOrder === "north,east" ? swapGeometry(feature.geometry) : feature.geometry,
+      properties: feature.properties ?? {},
+      links: [
+        {
+          href: `${base}/collections/${encodeURIComponent(collectionId)}/items/${encodeURIComponent(String(feature.id))}?f=json`,
+          rel: "self",
+          type: MIME.geoJson
+        },
+        {
+          href: `${base}/collections/${encodeURIComponent(collectionId)}/items/${encodeURIComponent(String(feature.id))}?f=html`,
+          rel: "alternate",
+          type: MIME.html
+        }
+      ]
+    };
+    if (format === "html") {
+      return {
+        status: 200,
+        contentType: MIME.html,
+        headers: { "content-crs": `<${crs.uri}>` },
+        body: renderFeatureHtml(payload, collectionId, base)
+      };
+    }
     return {
       status: 200,
       contentType: MIME.geoJson,
       headers: { "content-crs": `<${crs.uri}>` },
-      body: JSON.stringify({
-        type: "Feature",
-        id: feature.id,
-        geometry: crs.axisOrder === "north,east" ? swapGeometry(feature.geometry) : feature.geometry,
-        properties: feature.properties ?? {}
-      })
+      body: JSON.stringify(payload)
     };
   }
   /**
@@ -105131,7 +108083,7 @@ var OgcApiFeaturesService = class {
    * CRS 变换、filter 表达式）——文档吹得比实现大，比没有文档更糟。
    */
   openapi(context) {
-    const base = `${context.baseUrl.replace(/\/$/, "")}${this.basePath}`;
+    const base = this.baseFor(context);
     const errorResponse = {
       description: "Request error",
       content: { [MIME.json]: { schema: { $ref: "#/components/schemas/Exception" } } }
@@ -105149,12 +108101,24 @@ var OgcApiFeaturesService = class {
       info: {
         title: "GeoServer TypeScript Edition \u2014 OGC API Features",
         version: "1.0.0",
-        description: "Part 1 (core) + Part 2 (CRS) + Part 3 (filtering with CQL2 text/JSON). Temporal interval algebra, CQL2 array operators and the full function catalogue are not implemented."
+        description: "Part 1 (core, including datetime and HTML representations) + Part 2 (CRS) + Part 3 (filtering with CQL2 text/JSON, including array predicates). Temporal interval algebra and the full function catalogue are not implemented."
       },
       servers: [{ url: base }],
       paths: {
-        "/": { get: { summary: "Landing page", responses: { 200: { description: "Landing page" } } } },
-        "/conformance": { get: { summary: "Conformance declaration", responses: { 200: { description: "Conformance classes" } } } },
+        "/": {
+          get: {
+            summary: "Landing page",
+            parameters: [{ name: "f", in: "query", schema: { type: "string", enum: ["json", "html"] } }],
+            responses: { 200: { description: "Landing page" } }
+          }
+        },
+        "/conformance": {
+          get: {
+            summary: "Conformance declaration",
+            parameters: [{ name: "f", in: "query", schema: { type: "string", enum: ["json", "html"] } }],
+            responses: { 200: { description: "Conformance classes" } }
+          }
+        },
         "/collections": {
           get: {
             summary: "List collections",
@@ -105165,7 +108129,10 @@ var OgcApiFeaturesService = class {
         "/collections/{collectionId}": {
           get: {
             summary: "Collection metadata",
-            parameters: [collectionIdParam],
+            parameters: [
+              collectionIdParam,
+              { name: "f", in: "query", schema: { type: "string", enum: ["json", "html"] } }
+            ],
             responses: { 200: { description: "Collection" }, 404: errorResponse }
           }
         },
@@ -105177,6 +108144,12 @@ var OgcApiFeaturesService = class {
               { name: "bbox", in: "query", schema: { type: "array", items: { type: "number" }, minItems: 4, maxItems: 4 }, style: "form", explode: false, description: "minLon,minLat,maxLon,maxLat (CRS84)" },
               { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: this.maxLimit, default: this.defaultLimit } },
               { name: "offset", in: "query", schema: { type: "integer", minimum: 0, default: 0 } },
+              {
+                name: "datetime",
+                in: "query",
+                schema: { type: "string" },
+                description: "Instant (ISO 8601) or interval start/end; use .. for an open bound. Filters on the declared time dimension attribute."
+              },
               { name: "properties", in: "query", schema: { type: "string" }, description: "Comma separated property names to include." },
               {
                 name: "filter",
@@ -105201,7 +108174,7 @@ var OgcApiFeaturesService = class {
                 schema: { type: "string" },
                 description: "CRS of the bbox parameter; defaults to crs."
               },
-              { name: "f", in: "query", schema: { type: "string", enum: ["json"] } }
+              { name: "f", in: "query", schema: { type: "string", enum: ["json", "html"], default: "json" } }
             ],
             responses: {
               200: {
@@ -105216,7 +108189,12 @@ var OgcApiFeaturesService = class {
         "/collections/{collectionId}/items/{featureId}": {
           get: {
             summary: "Single feature",
-            parameters: [collectionIdParam, featureIdParam, { name: "crs", in: "query", schema: { type: "string" } }],
+            parameters: [
+              collectionIdParam,
+              featureIdParam,
+              { name: "crs", in: "query", schema: { type: "string" } },
+              { name: "f", in: "query", schema: { type: "string", enum: ["json", "html"] } }
+            ],
             responses: { 200: { description: "Feature" }, 404: errorResponse }
           }
         }
@@ -105239,7 +108217,268 @@ var OgcApiFeaturesService = class {
   json(payload, contentType = MIME.jsonUtf8) {
     return { status: 200, contentType, body: JSON.stringify(payload, null, 2) };
   }
+  html(document3) {
+    return { status: 200, contentType: MIME.html, body: document3 };
+  }
 };
+function resolveOutputFormat(params, context) {
+  const raw = params.get("f");
+  if (raw !== void 0 && raw.trim() !== "") {
+    const value = raw.trim().toLowerCase();
+    if (value === "html" || value === "htm") return "html";
+    if (value === "json") return "json";
+    throw validationError(`Unsupported format 'f=${raw}'; supported values: json, html.`, "f");
+  }
+  if (context.accept) {
+    const htmlQ = acceptanceQuality(context.accept, ["text/html"]);
+    const jsonQ = acceptanceQuality(context.accept, [MIME.json, MIME.geoJson, "application/*", "*/*"]);
+    if (htmlQ > 0 && htmlQ > jsonQ) return "html";
+  }
+  return "json";
+}
+function acceptanceQuality(header, mediaTypes) {
+  let best = 0;
+  for (const part of header.split(",")) {
+    const segments = part.trim().split(";");
+    const media = segments[0]?.trim().toLowerCase() ?? "";
+    if (!mediaTypes.includes(media)) continue;
+    let q = 1;
+    for (const parameter of segments.slice(1)) {
+      const match = /^\s*q\s*=\s*([0-9.]+)\s*$/i.exec(parameter);
+      if (match) q = Number(match[1]);
+    }
+    if (Number.isFinite(q) && q > best) best = q;
+  }
+  return best;
+}
+function escapeHtmlText(value) {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function asHtmlHref(href) {
+  if (/[?&]f=json(?:&|$)/.test(href)) return href.replace(/([?&])f=json(?=&|$)/, "$1f=html");
+  if (/[?&]f=html(?:&|$)/.test(href)) return href;
+  if (/\/api(?:$|\?)/.test(href)) return href;
+  return `${href}${href.includes("?") ? "&" : "?"}f=html`;
+}
+function htmlPage(title, body, base) {
+  return [
+    "<!DOCTYPE html>",
+    '<html lang="en">',
+    "<head>",
+    '<meta charset="UTF-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtmlText(title)}</title>`,
+    "<style>",
+    'body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5;color:#1f2328;background:#f6f8fa}',
+    "header{background:#0b3d6b;color:#fff;padding:14px 24px}header a{color:#fff;font-weight:600;text-decoration:none}",
+    "main{max-width:1100px;margin:24px auto;padding:0 20px}",
+    "h1{font-size:1.5rem;margin:0 0 8px}h2{font-size:1.15rem;margin:24px 0 8px}",
+    "a{color:#0969da}code{background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:.9em}",
+    "table{border-collapse:collapse;width:100%;background:#fff;box-shadow:0 0 0 1px #d0d7de;margin:10px 0 18px}",
+    "th,td{border:1px solid #d0d7de;padding:6px 10px;text-align:left;vertical-align:top;font-size:.9rem}",
+    "th{background:#f0f3f6;font-weight:600}",
+    ".meta{color:#57606a;font-size:.88rem;margin:4px 0}",
+    ".card{background:#fff;border:1px solid #d0d7de;border-radius:6px;padding:12px 16px;margin:10px 0}",
+    ".links{margin:8px 0 0;padding-left:18px}.links li{margin:3px 0}.rel{color:#57606a;font-size:.85em;margin-left:4px}",
+    "pre{background:#fff;border:1px solid #d0d7de;border-radius:6px;padding:10px;overflow:auto;font-size:.85rem}",
+    "footer{max-width:1100px;margin:28px auto 32px;padding:0 20px;color:#57606a;font-size:.8rem}",
+    "</style>",
+    "</head>",
+    "<body>",
+    `<header><a href="${escapeHtmlText(`${base}?f=html`)}">OGC API - Features</a></header>`,
+    `<main>${body}</main>`,
+    "<footer>GeoServer TypeScript Edition \xB7 OGC API - Features</footer>",
+    "</body>",
+    "</html>"
+  ].join("");
+}
+function renderLinkList(links) {
+  if (links.length === 0) return "";
+  const items = links.map((link) => {
+    const href = link.rel === "service-desc" ? link.href : asHtmlHref(link.href);
+    const label = escapeHtmlText(link.title ?? link.rel);
+    const type = link.type ? ` <span class="rel">${escapeHtmlText(link.type)}</span>` : "";
+    return `<li><a href="${escapeHtmlText(href)}" rel="${escapeHtmlText(link.rel)}">${label}</a> <span class="rel">(${escapeHtmlText(link.rel)})</span>${type}</li>`;
+  }).join("");
+  return `<ul class="links">${items}</ul>`;
+}
+function renderLandingHtml(payload, base) {
+  const body = [
+    `<h1>${escapeHtmlText(payload.title)}</h1>`,
+    `<p>${escapeHtmlText(payload.description)}</p>`,
+    '<div class="card">',
+    "<h2>Links</h2>",
+    renderLinkList(payload.links),
+    "</div>"
+  ].join("");
+  return htmlPage(payload.title, body, base);
+}
+function renderConformanceHtml(payload, base) {
+  const classes = payload.conformsTo.map((uri) => `<li><code>${escapeHtmlText(uri)}</code></li>`).join("");
+  const body = `<h1>Conformance declaration</h1><p>This service conforms to the following OGC API - Features conformance classes:</p><ul>${classes}</ul><p><a href="?f=json">JSON representation</a></p>`;
+  return htmlPage("Conformance declaration", body, base);
+}
+function renderCollectionsHtml(payload, base) {
+  const rows = payload.collections.map((collection) => {
+    const encoded = encodeURIComponent(collection.id);
+    const collectionHref = `${base}/collections/${encoded}?f=html`;
+    const itemsHref = `${base}/collections/${encoded}/items?f=html`;
+    return `<tr><td><a href="${escapeHtmlText(collectionHref)}"><code>${escapeHtmlText(collection.id)}</code></a></td><td>${escapeHtmlText(collection.title)}</td><td>${escapeHtmlText(collection.description)}</td><td><a href="${escapeHtmlText(collectionHref)}">collection</a> \xB7 <a href="${escapeHtmlText(itemsHref)}">items</a></td></tr>`;
+  }).join("");
+  const body = [
+    "<h1>Collections</h1>",
+    `<p class="meta">${payload.collections.length} collection(s)</p>`,
+    "<table><thead><tr><th>id</th><th>title</th><th>description</th><th>links</th></tr></thead>",
+    `<tbody>${rows || '<tr><td colspan="4">No collections.</td></tr>'}</tbody></table>`,
+    `<p><a href="${escapeHtmlText(`${base}?f=html`)}">Landing page</a> \xB7 <a href="?f=json">JSON representation</a></p>`
+  ].join("");
+  return htmlPage("Collections", body, base);
+}
+function renderCollectionHtml(payload, collectionId, base) {
+  const encoded = encodeURIComponent(collectionId);
+  const rows = [
+    `<tr><th>id</th><td><code>${escapeHtmlText(payload.id)}</code></td></tr>`,
+    `<tr><th>itemType</th><td>${escapeHtmlText(payload.itemType ?? "feature")}</td></tr>`,
+    `<tr><th>description</th><td>${escapeHtmlText(payload.description)}</td></tr>`
+  ];
+  if (payload.extent?.spatial?.bbox) rows.push(`<tr><th>spatial extent</th><td><code>${escapeHtmlText(JSON.stringify(payload.extent.spatial.bbox))}</code></td></tr>`);
+  if (payload.extent?.temporal) rows.push(`<tr><th>temporal extent</th><td><code>${escapeHtmlText(JSON.stringify(payload.extent.temporal.interval))}</code></td></tr>`);
+  if (payload.crs?.length) rows.push(`<tr><th>CRS</th><td>${payload.crs.map((uri) => `<code>${escapeHtmlText(uri)}</code>`).join("<br>")}</td></tr>`);
+  if (payload.storageCrs) rows.push(`<tr><th>storageCrs</th><td><code>${escapeHtmlText(payload.storageCrs)}</code></td></tr>`);
+  const itemsHref = `${base}/collections/${encoded}/items?f=html`;
+  const body = [
+    `<h1>${escapeHtmlText(payload.title)}</h1>`,
+    `<p class="meta"><code>${escapeHtmlText(payload.id)}</code></p>`,
+    `<p><a href="${escapeHtmlText(itemsHref)}">Browse items</a></p>`,
+    `<table><tbody>${rows.join("")}</tbody></table>`,
+    "<h2>Links</h2>",
+    renderLinkList(payload.links)
+  ].join("");
+  return htmlPage(payload.title, body, base);
+}
+function formatPropertyValue2(value) {
+  if (value === null || value === void 0) return "";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+function renderItemsHtml(payload, collectionId, base) {
+  const encoded = encodeURIComponent(collectionId);
+  const propertyKeys = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const feature of payload.features) {
+    for (const key of Object.keys(feature.properties ?? {})) {
+      if (!seen.has(key)) {
+        seen.add(key);
+        propertyKeys.push(key);
+      }
+    }
+  }
+  const header = ["id", ...propertyKeys, "geometry"].map((key) => `<th>${escapeHtmlText(key)}</th>`).join("");
+  const rows = payload.features.map((feature) => {
+    const id = feature.id;
+    const itemHref = `${base}/collections/${encoded}/items/${encodeURIComponent(String(id))}?f=html`;
+    const idCell = id === void 0 ? "" : `<a href="${escapeHtmlText(itemHref)}">${escapeHtmlText(id)}</a>`;
+    const propertyCells = propertyKeys.map((key) => `<td>${escapeHtmlText(formatPropertyValue2(feature.properties?.[key]))}</td>`).join("");
+    const geometryType = feature.geometry && typeof feature.geometry === "object" && "type" in feature.geometry ? String(feature.geometry.type) : "null";
+    return `<tr><td>${idCell}</td>${propertyCells}<td>${escapeHtmlText(geometryType)}</td></tr>`;
+  }).join("");
+  const navigation = payload.links.filter((link) => ["prev", "next", "self", "collection", "alternate"].includes(link.rel)).map((link) => `<a href="${escapeHtmlText(asHtmlHref(link.href))}">${escapeHtmlText(link.rel)}</a>`).join(" \xB7 ");
+  const body = [
+    `<h1>Features \xB7 <code>${escapeHtmlText(collectionId)}</code></h1>`,
+    `<p class="meta">Matched ${payload.numberMatched}, returned ${payload.numberReturned} \xB7 ${navigation}</p>`,
+    "<table>",
+    `<thead><tr>${header}</tr></thead>`,
+    `<tbody>${rows || `<tr><td colspan="${header.split("</th>").length - 1}">No features matched.</td></tr>`}</tbody>`,
+    "</table>",
+    `<p><a href="${escapeHtmlText(`${base}/collections/${encoded}?f=html`)}">Collection metadata</a> \xB7 <a href="${escapeHtmlText(asHtmlHref(String(payload.links.find((link) => link.rel === "self")?.href ?? "")))}">JSON representation</a></p>`
+  ].join("");
+  return htmlPage(`Features \xB7 ${collectionId}`, body, base);
+}
+function renderFeatureHtml(payload, collectionId, base) {
+  const encoded = encodeURIComponent(collectionId);
+  const propertyRows = Object.entries(payload.properties ?? {}).map(([key, value]) => `<tr><th>${escapeHtmlText(key)}</th><td>${escapeHtmlText(formatPropertyValue2(value))}</td></tr>`).join("");
+  const linksHtml = payload.links ? renderLinkList(payload.links) : "";
+  const body = [
+    `<h1>Feature <code>${escapeHtmlText(payload.id)}</code></h1>`,
+    `<p class="meta">Collection <a href="${escapeHtmlText(`${base}/collections/${encoded}?f=html`)}">${escapeHtmlText(collectionId)}</a> \xB7 <a href="${escapeHtmlText(`${base}/collections/${encoded}/items?f=html`)}">back to items</a></p>`,
+    "<h2>Properties</h2>",
+    `<table><tbody>${propertyRows || "<tr><td>No properties.</td></tr>"}</tbody></table>`,
+    "<h2>Geometry</h2>",
+    `<pre>${escapeHtmlText(JSON.stringify(payload.geometry, null, 2))}</pre>`,
+    linksHtml ? `<h2>Links</h2>${linksHtml}` : ""
+  ].join("");
+  return htmlPage(`Feature ${payload.id ?? ""}`, body, base);
+}
+function timeDimension(featureType) {
+  return (featureType.dimensions ?? []).find((dimension) => dimension.type === "time" && dimension.enabled !== false);
+}
+function hasExtent(featureType) {
+  return Boolean(featureType.latLonBoundingBox || temporalExtent2(featureType));
+}
+function temporalExtent2(featureType) {
+  const dimension = timeDimension(featureType);
+  const values2 = (dimension?.values ?? []).filter((value) => value.trim() !== "");
+  if (values2.length === 0) return void 0;
+  const sorted = [...values2].sort((left, right) => left < right ? -1 : left > right ? 1 : 0);
+  return {
+    interval: [[sorted[0], sorted[sorted.length - 1]]],
+    trs: "http://www.opengis.net/def/uom/ISO-8601/0/Gregorian"
+  };
+}
+function datetimeFilter(featureType, raw, collectionId) {
+  if (raw === void 0) return void 0;
+  const dimension = timeDimension(featureType);
+  if (!dimension) {
+    throw validationError(
+      `Collection '${collectionId}' has no temporal dimension; the datetime parameter cannot be applied.`,
+      "datetime"
+    );
+  }
+  if (!dimension.attribute) {
+    throw validationError(
+      `Collection '${collectionId}' declares a time dimension without an attribute; datetime filtering is unavailable.`,
+      "datetime"
+    );
+  }
+  const property = { type: "property", name: dimension.attribute };
+  const validate = (value2) => {
+    const trimmed = value2.trim();
+    if (!/^\d{4}-\d{2}-\d{2}/.test(trimmed) || Number.isNaN(Date.parse(trimmed))) {
+      throw validationError(`Invalid datetime value '${value2}'. Expected ISO 8601 date or timestamp.`, "datetime");
+    }
+    return trimmed;
+  };
+  const isOpen = (value2) => value2.trim() === "" || value2.trim() === "..";
+  if (raw.includes("/")) {
+    const parts = raw.split("/");
+    if (parts.length !== 2) throw validationError(`Invalid datetime interval '${raw}'. Expected start/end.`, "datetime");
+    const operands = [];
+    if (!isOpen(parts[0])) {
+      operands.push({ type: "comparison", operator: ">=", left: property, right: { type: "literal", value: validate(parts[0]), dataType: "string" } });
+    }
+    if (!isOpen(parts[1])) {
+      operands.push({ type: "comparison", operator: "<=", left: property, right: { type: "literal", value: validate(parts[1]), dataType: "string" } });
+    }
+    if (operands.length === 0) return void 0;
+    return operands.length === 1 ? operands[0] : { type: "logical", operator: "and", operands };
+  }
+  const value = validate(raw);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const start = `${value}T00:00:00Z`;
+    const endDate = /* @__PURE__ */ new Date(`${value}T00:00:00Z`);
+    endDate.setUTCDate(endDate.getUTCDate() + 1);
+    const end = endDate.toISOString();
+    return {
+      type: "logical",
+      operator: "and",
+      operands: [
+        { type: "comparison", operator: ">=", left: property, right: { type: "literal", value: start, dataType: "string" } },
+        { type: "comparison", operator: "<", left: property, right: { type: "literal", value: end, dataType: "string" } }
+      ]
+    };
+  }
+  return { type: "comparison", operator: "=", left: property, right: { type: "literal", value, dataType: "string" } };
+}
 function toCrsUri(code) {
   if (/^CRS:?84$/i.test(code.trim())) return CRS84_URI;
   const epsg = /^EPSG:(\d+)$/i.exec(code.trim());
@@ -105275,8 +108514,9 @@ function swapCoordinates(value) {
 
 // packages/protocols-wps/src/service.ts
 init_src();
-import { mkdir as mkdir5, readdir as readdir9, readFile as readFile14, rename as rename7, rm as rm3, writeFile as writeFile7 } from "node:fs/promises";
-import { join as join12 } from "node:path";
+init_src2();
+import { mkdir as mkdir7, readdir as readdir9, readFile as readFile16, rename as rename9, rm as rm3, writeFile as writeFile9 } from "node:fs/promises";
+import { join as join13 } from "node:path";
 var WPS_NS = "http://www.opengis.net/wps/1.0.0";
 var OWS_NS2 = "http://www.opengis.net/ows/1.1";
 var WpsService = class {
@@ -105290,6 +108530,10 @@ var WpsService = class {
   jobs = /* @__PURE__ */ new Map();
   jobsDir;
   jobsTtlMs;
+  importer;
+  coverageService;
+  downloadConfigPath;
+  authorizeProcess;
   /** 任务落盘的串行链：保证同一任务 accepted→succeeded 两次写按序落盘，互不覆盖。 */
   persistChain = Promise.resolve();
   constructor(options) {
@@ -105301,6 +108545,10 @@ var WpsService = class {
     this.executionTimeoutMs = options.executionTimeoutMs ?? 6e4;
     this.jobsDir = options.jobsDir;
     this.jobsTtlMs = options.jobsTtlMs ?? 24 * 60 * 60 * 1e3;
+    this.importer = options.importer;
+    this.coverageService = options.coverageService;
+    this.downloadConfigPath = options.downloadConfigPath;
+    this.authorizeProcess = options.authorizeProcess;
     this.processes = new Map(this.defineProcesses().map((process2) => [process2.id, process2]));
   }
   /**
@@ -105313,13 +108561,13 @@ var WpsService = class {
   async start() {
     if (!this.jobsDir) return;
     try {
-      await mkdir5(this.jobsDir, { recursive: true });
+      await mkdir7(this.jobsDir, { recursive: true });
       const entries2 = await readdir9(this.jobsDir);
       for (const entry of entries2) {
         if (!entry.endsWith(".json")) continue;
-        const path = join12(this.jobsDir, entry);
+        const path = join13(this.jobsDir, entry);
         try {
-          const raw = await readFile14(path, "utf8");
+          const raw = await readFile16(path, "utf8");
           const job = JSON.parse(raw);
           if (this.expired(job)) {
             await rm3(path, { force: true });
@@ -105329,7 +108577,7 @@ var WpsService = class {
             job.status = "failed";
             job.error = "Server restarted before this execution completed; the result is no longer available.";
             job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-            await writeFile7(path, JSON.stringify(job), "utf8");
+            await writeFile9(path, JSON.stringify(job), "utf8");
           }
           this.jobs.set(job.id, job);
         } catch {
@@ -105475,6 +108723,7 @@ var WpsService = class {
     if (!processId) throw validationError("Parameter 'identifier' is required for Execute.", "identifier");
     const process2 = this.processes.get(processId);
     if (!process2) throw validationError(`Process '${processId}' is not offered by this server.`, "identifier");
+    await this.authorizeProcess?.(processId, context);
     const rawInputs = request ? this.parseDataInputs(request) : this.parseKvpInputs(params);
     const lower = new Map(Object.entries(rawInputs).map(([key, value]) => [key.toLowerCase(), value]));
     const inputs = {};
@@ -105516,7 +108765,14 @@ var WpsService = class {
     if (rawOutput) {
       const identifier = textContent(findChild(rawOutput, "Identifier")).trim() || process2.outputs[0].identifier;
       const value = outputs[identifier];
-      if (value === void 0) throw new PlatformError(`Process did not produce '${identifier}'.`, { kind: "internal", code: "NoApplicableCode" });
+      const output = process2.outputs.find((entry) => entry.identifier === identifier);
+      if (value === void 0 || !output) {
+        throw new PlatformError(`Process did not produce '${identifier}'.`, { kind: "internal", code: "NoApplicableCode" });
+      }
+      if (output.binary) {
+        const requestedMime = this.outputMimeType(rawOutput) ?? output.mimeTypes?.[0] ?? "application/octet-stream";
+        return { status: 200, contentType: requestedMime, body: Buffer.from(value, "base64") };
+      }
       return { status: 200, contentType: mimeType, body: value };
     }
     return {
@@ -105563,6 +108819,13 @@ var WpsService = class {
         xml.openNs("wps:Data", "wps");
         if (output.type === "literal") {
           xml.element("wps:LiteralData", value, [], "wps");
+        } else if (output.binary) {
+          xml.openNs("wps:ComplexData", "wps", [
+            { name: "mimeType", value: this.resolveBinaryMime(output, job.mimeType) },
+            { name: "encoding", value: "base64" }
+          ]);
+          xml.raw(value);
+          xml.close();
         } else {
           xml.openNs("wps:ComplexData", "wps", [{ name: "mimeType", value: MIME.text }]);
           xml.raw(value);
@@ -105583,7 +108846,8 @@ var WpsService = class {
       processId: process2.id,
       status: "accepted",
       createdAt: now,
-      updatedAt: now
+      updatedAt: now,
+      mimeType
     };
     this.jobs.set(job.id, job);
     this.persistJob(job);
@@ -105609,15 +108873,15 @@ var WpsService = class {
   /** 任务落盘（A6）：串行 + 原子写（临时文件 + rename），避免 accepted→succeeded 两次快写互相覆盖成坏 JSON。 */
   persistJob(job) {
     if (!this.jobsDir) return;
-    const target = join12(this.jobsDir, `${job.id}.json`);
+    const target = join13(this.jobsDir, `${job.id}.json`);
     const content = JSON.stringify(job);
     this.persistChain = this.persistChain.then(() => this.atomicWrite(target, content)).catch(() => {
     });
   }
   async atomicWrite(target, content) {
     const tmp = `${target}.${Math.random().toString(36).slice(2, 8)}.tmp`;
-    await writeFile7(tmp, content, "utf8");
-    await rename7(tmp, target);
+    await writeFile9(tmp, content, "utf8");
+    await rename9(tmp, target);
   }
   expired(job) {
     return Date.now() - Date.parse(job.updatedAt) > this.jobsTtlMs;
@@ -105661,6 +108925,13 @@ var WpsService = class {
       xml.openNs("wps:Data", "wps");
       if (output.type === "literal") {
         xml.element("wps:LiteralData", value, [], "wps");
+      } else if (output.binary) {
+        xml.openNs("wps:ComplexData", "wps", [
+          { name: "mimeType", value: this.resolveBinaryMime(output, mimeType) },
+          { name: "encoding", value: "base64" }
+        ]);
+        xml.raw(value);
+        xml.close();
       } else {
         xml.openNs("wps:ComplexData", "wps", [{ name: "mimeType", value: mimeType }]);
         xml.raw(value);
@@ -105709,8 +108980,302 @@ var WpsService = class {
   }
   outputMimeType(element) {
     if (!element) return void 0;
+    const direct = attribute(element, "mimeType");
+    if (direct) return direct;
     const output = findChild(element, "Output");
     return output ? attribute(output, "mimeType") : void 0;
+  }
+  /* ---------------------------------- gs:Download ---------------------------------- */
+  /** `gs:Download` 入口：按图层类型分发到矢量/栅格下载。 */
+  async runDownload(inputs, mimeType) {
+    const limits = await this.readDownloadLimits();
+    const layerName = inputs.layerName?.trim();
+    if (!layerName) throw validationError("Input 'layerName' is required.", "layerName");
+    const resolved = this.catalog.resolveResource(layerName, { includeDisabled: false });
+    if (resolved.type === "vector") return this.downloadVector(resolved, inputs, mimeType, limits);
+    if (resolved.type === "raster") return this.downloadRaster(resolved, inputs, mimeType, limits);
+    throw new PlatformError(`Layer '${layerName}' is not a vector or raster layer and cannot be downloaded.`, {
+      kind: "unsupported",
+      code: "OperationNotSupported",
+      locator: "layerName"
+    });
+  }
+  async downloadVector(layer, inputs, mimeType, limits) {
+    const requested = normalizeDownloadMime(mimeType);
+    if (requested.startsWith("image/")) {
+      throw new PlatformError(`Layer '${layer.featureType.name}' is a vector layer; raster response type '${requested}' is not supported.`, {
+        kind: "unsupported",
+        code: "OperationNotSupported",
+        locator: "outputFormat"
+      });
+    }
+    const targetCrs = inputs.targetCRS?.trim() || layer.crs;
+    if (!await this.projection.tryResolveCrs(targetCrs)) {
+      throw validationError(`Unknown CRS '${targetCrs}' in input 'targetCRS'.`, "targetCRS");
+    }
+    const filter = inputs.filter?.trim() ? parseCql(inputs.filter, { defaultGeometry: "the_geom" }) : void 0;
+    const roiRaw = inputs.ROI?.trim();
+    const roiCrs = inputs.RoiCRS?.trim() || targetCrs;
+    let roiTarget;
+    let bboxLayer;
+    if (roiRaw) {
+      if (!await this.projection.tryResolveCrs(roiCrs)) {
+        throw validationError(`Unknown CRS '${roiCrs}' in input 'RoiCRS'.`, "RoiCRS");
+      }
+      const roi = parseDownloadGeometry(roiRaw, "ROI");
+      const inTarget = await this.projection.isEquivalent(roiCrs, targetCrs) ? roi : await this.projection.transformGeometry(roi, roiCrs, targetCrs);
+      roiTarget = inTarget;
+      const inLayer = await this.projection.isEquivalent(roiCrs, layer.crs) ? roi : await this.projection.transformGeometry(roi, roiCrs, layer.crs);
+      bboxLayer = geometryBBox(inLayer) ?? void 0;
+      if (!bboxLayer) throw validationError("Input 'ROI' has no envelope.", "ROI");
+    }
+    const cropToRoi = parseOptionalBoolean(inputs.cropToROI, "cropToROI") ?? false;
+    const maxLimit = limits.maxFeatures > 0 ? limits.maxFeatures : void 0;
+    const queryMax = maxLimit !== void 0 ? maxLimit + 1 : void 0;
+    const result = await this.featureService.query(
+      layer,
+      {
+        targetCrs,
+        ...bboxLayer ? { bbox: bboxLayer, bboxCrs: layer.crs } : {},
+        ...filter ? { filter } : {},
+        ...queryMax !== void 0 ? { maxFeatures: queryMax } : {}
+      },
+      {
+        requestCrs: layer.crs,
+        ...queryMax !== void 0 ? { maxFeatures: queryMax } : {},
+        includeTotal: false
+      }
+    );
+    if (maxLimit !== void 0 && result.features.length > maxLimit) {
+      throw downloadLimitError("maxFeatures", result.features.length, maxLimit);
+    }
+    let features = result.features;
+    if (roiTarget) {
+      const clip = cropToRoi ? roiTarget : bboxPolygon(geometryBBox(roiTarget));
+      const clipped = [];
+      for (const feature of features) {
+        if (!feature.geometry) continue;
+        const geometry = await this.geometry.intersection(feature.geometry, clip);
+        if (!geometry) continue;
+        clipped.push({ ...feature, geometry });
+      }
+      features = clipped;
+    }
+    const formatRaw = inputs.outputFormat?.trim();
+    let format;
+    if (formatRaw) {
+      const fmt2 = normalizeDownloadMime(formatRaw);
+      if (fmt2 === "application/geo+json" || fmt2 === "application/json" || fmt2 === "json" || fmt2 === "geojson") {
+        format = "geojson";
+      } else if (fmt2 === "shape-zip" || fmt2 === "shapefile" || fmt2 === "application/zip" || fmt2 === "application/x-zip-compressed" || fmt2 === "zip") {
+        format = "shapefile";
+      } else {
+        throw new PlatformError(
+          `Unsupported outputFormat '${inputs.outputFormat}' for vector download. Supported: shape-zip (default), application/geo+json.`,
+          { kind: "unsupported", code: "OperationNotSupported", locator: "outputFormat" }
+        );
+      }
+    } else {
+      format = requested === "application/geo+json" || requested === "application/json" ? "geojson" : "shapefile";
+    }
+    const base = downloadFileBase(layer.featureType.name);
+    let buffer2;
+    if (format === "shapefile") {
+      const built = buildShapeZip({
+        name: layer.featureType.name,
+        crs: targetCrs,
+        features,
+        ...limits.compressionLevel !== void 0 ? { compressionLevel: limits.compressionLevel } : {}
+      });
+      buffer2 = built.data;
+    } else {
+      const json = Buffer.from(JSON.stringify({ type: "FeatureCollection", features }), "utf8");
+      if (requested === "application/geo+json" || requested === "application/json") {
+        buffer2 = json;
+      } else {
+        buffer2 = zipArchive([{ name: `${base}.geojson`, data: json }], { level: limits.compressionLevel });
+      }
+    }
+    if (limits.hardOutputLimit > 0 && buffer2.length > limits.hardOutputLimit) {
+      throw downloadLimitError("hardOutputLimit", buffer2.length, limits.hardOutputLimit);
+    }
+    return { result: buffer2.toString("base64") };
+  }
+  async downloadRaster(layer, inputs, mimeType, limits) {
+    if (!this.coverageService) {
+      throw new PlatformError("gs:Download requires the coverage service, which is not enabled on this deployment.", {
+        kind: "unsupported",
+        code: "OperationNotSupported",
+        locator: "coverage"
+      });
+    }
+    const requested = normalizeDownloadMime(mimeType);
+    if (requested === "application/geo+json" || requested === "application/json") {
+      throw new PlatformError(`Layer '${layer.coverage.name}' is a raster layer; vector response type '${requested}' is not supported.`, {
+        kind: "unsupported",
+        code: "OperationNotSupported",
+        locator: "outputFormat"
+      });
+    }
+    if (inputs.writeParameters?.trim()) {
+      throw validationError(
+        "Input 'writeParameters' is not supported by this GeoTIFF writer; omit it to use default encoding.",
+        "writeParameters"
+      );
+    }
+    const formatRaw = inputs.outputFormat?.trim();
+    if (formatRaw) {
+      const fmt2 = normalizeDownloadMime(formatRaw);
+      if (!(fmt2.includes("tif") || fmt2.includes("geotiff"))) {
+        throw new PlatformError(
+          `Unsupported outputFormat '${inputs.outputFormat}' for raster download. Supported: image/tiff (GeoTIFF).`,
+          { kind: "unsupported", code: "OperationNotSupported", locator: "outputFormat" }
+        );
+      }
+    }
+    const metadata = await this.coverageService.inspect(layer);
+    const targetCrs = inputs.targetCRS?.trim() || metadata.crs;
+    if (!await this.projection.tryResolveCrs(targetCrs)) {
+      throw validationError(`Unknown CRS '${targetCrs}' in input 'targetCRS'.`, "targetCRS");
+    }
+    const roiRaw = inputs.ROI?.trim();
+    let roiTarget;
+    let bbox;
+    if (roiRaw) {
+      const roiCrs = inputs.RoiCRS?.trim() || targetCrs;
+      if (!await this.projection.tryResolveCrs(roiCrs)) {
+        throw validationError(`Unknown CRS '${roiCrs}' in input 'RoiCRS'.`, "RoiCRS");
+      }
+      const roi = parseDownloadGeometry(roiRaw, "ROI");
+      roiTarget = await this.projection.isEquivalent(roiCrs, targetCrs) ? roi : await this.projection.transformGeometry(roi, roiCrs, targetCrs);
+      const envelope = geometryBBox(roiTarget);
+      if (!envelope) throw validationError("Input 'ROI' has no envelope.", "ROI");
+      bbox = envelope;
+    } else if (await this.projection.isEquivalent(metadata.crs, targetCrs)) {
+      bbox = metadata.bbox;
+    } else {
+      bbox = await this.projection.transformBBox(metadata.bbox, metadata.crs, targetCrs);
+    }
+    const spanX = Math.abs(bbox[2] - bbox[0]);
+    const spanY = Math.abs(bbox[3] - bbox[1]);
+    if (spanX <= 0 || spanY <= 0) throw validationError("Requested download extent is empty.", "ROI");
+    const requestedX = parseOptionalPositiveInt(inputs.targetSizeX, "targetSizeX");
+    const requestedY = parseOptionalPositiveInt(inputs.targetSizeY, "targetSizeY");
+    let width;
+    let height;
+    if (requestedX !== void 0 && requestedY !== void 0) {
+      width = requestedX;
+      height = requestedY;
+    } else {
+      const full = await this.projection.isEquivalent(metadata.crs, targetCrs) ? metadata.bbox : await this.projection.transformBBox(metadata.bbox, metadata.crs, targetCrs);
+      const fullSpanX = Math.abs(full[2] - full[0]) || spanX;
+      const fullSpanY = Math.abs(full[3] - full[1]) || spanY;
+      if (requestedX !== void 0) {
+        width = requestedX;
+        height = Math.max(1, Math.round(requestedX * (spanY / spanX)));
+      } else if (requestedY !== void 0) {
+        height = requestedY;
+        width = Math.max(1, Math.round(requestedY * (spanX / spanY)));
+      } else {
+        width = Math.max(1, Math.round(metadata.width * (spanX / fullSpanX)));
+        height = Math.max(1, Math.round(metadata.height * (spanY / fullSpanY)));
+      }
+    }
+    const pixels = width * height;
+    if (limits.rasterSizeLimits > 0 && pixels > limits.rasterSizeLimits) {
+      throw downloadLimitError("rasterSizeLimits", pixels, limits.rasterSizeLimits);
+    }
+    const selected = parseSelectedBands(inputs.selectedBands, metadata.bands.length);
+    const bandCount = selected ? selected.length : metadata.bands.length;
+    const writeBytes = pixels * bandCount * 4;
+    if (limits.writeLimits > 0 && writeBytes > limits.writeLimits) {
+      throw downloadLimitError("writeLimits", writeBytes, limits.writeLimits);
+    }
+    const resampling = parseInterpolation(inputs.interpolation);
+    const maxPixels = limits.rasterSizeLimits > 0 ? limits.rasterSizeLimits : 64e6;
+    const block = await this.coverageService.read(layer, {
+      bbox,
+      width,
+      height,
+      crs: targetCrs,
+      ...selected ? { bands: selected.map((index) => index + 1) } : {},
+      resampling,
+      maxPixels
+    });
+    const cropToRoi = parseOptionalBoolean(inputs.cropToROI, "cropToROI") ?? false;
+    if (roiTarget && cropToRoi) {
+      const envelope = bboxPolygon(bbox);
+      if (!await this.geometry.equals(roiTarget, envelope)) {
+        await this.maskRasterToRoi(block, roiTarget, bbox);
+      }
+    }
+    const epsg = await this.resolveEpsg(targetCrs);
+    const tiff = new GeoTiffWriter().encode(block, { epsg, bbox, noData: block.noData ?? null });
+    const base = downloadFileBase(layer.coverage.name);
+    const direct = requested === "image/tiff" || requested === "image/geotiff" || requested === "application/geotiff";
+    const buffer2 = direct ? tiff : zipArchive([{ name: `${base}.tif`, data: tiff }], { level: limits.compressionLevel });
+    if (limits.hardOutputLimit > 0 && buffer2.length > limits.hardOutputLimit) {
+      throw downloadLimitError("hardOutputLimit", buffer2.length, limits.hardOutputLimit);
+    }
+    return { result: buffer2.toString("base64") };
+  }
+  /** 非矩形 ROI：逐像素按几何谓词裁剪，ROI 外写 nodata。 */
+  async maskRasterToRoi(block, roi, bbox) {
+    const noData = block.noData ?? 0;
+    const [minX, minY, maxX, maxY] = bbox;
+    const stepX = (maxX - minX) / block.width;
+    const stepY = (maxY - minY) / block.height;
+    for (let row = 0; row < block.height; row += 1) {
+      const y = maxY - (row + 0.5) * stepY;
+      for (let column = 0; column < block.width; column += 1) {
+        const x = minX + (column + 0.5) * stepX;
+        const inside = await this.geometry.intersects({ type: "Point", coordinates: [x, y] }, roi);
+        if (inside) continue;
+        const index = row * block.width + column;
+        for (const band of block.bands) band[index] = noData;
+      }
+    }
+  }
+  async resolveEpsg(crs) {
+    const direct = /^EPSG:(\d+)$/i.exec(crs.trim());
+    if (direct) return Number(direct[1]);
+    const definition = await this.projection.resolveCrs(crs);
+    const match = /(\d+)$/.exec(String(definition.code ?? ""));
+    if (!match) {
+      throw validationError(`CRS '${crs}' has no EPSG code; GeoTIFF output requires an EPSG CRS.`, "targetCRS");
+    }
+    return Number(match[1]);
+  }
+  /** 读取 `download.properties`（缺失/坏行回退默认值）；每次下载前读取以反映运行期修改。 */
+  async readDownloadLimits() {
+    const limits = { ...DEFAULT_DOWNLOAD_LIMITS };
+    if (!this.downloadConfigPath) return limits;
+    let raw;
+    try {
+      raw = await readFile16(this.downloadConfigPath, "utf8");
+    } catch {
+      return limits;
+    }
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const equals = trimmed.indexOf("=");
+      if (equals <= 0) continue;
+      const key = trimmed.slice(0, equals).trim();
+      const value = Number(trimmed.slice(equals + 1).trim());
+      if (!Number.isFinite(value)) continue;
+      if (key === "maxFeatures") limits.maxFeatures = Math.floor(value);
+      else if (key === "rasterSizeLimits") limits.rasterSizeLimits = Math.floor(value);
+      else if (key === "writeLimits") limits.writeLimits = Math.floor(value);
+      else if (key === "hardOutputLimit") limits.hardOutputLimit = Math.floor(value);
+      else if (key === "compressionLevel") limits.compressionLevel = Math.max(0, Math.min(9, Math.floor(value)));
+    }
+    return limits;
+  }
+  resolveBinaryMime(output, requested) {
+    const normalized = normalizeDownloadMime(requested);
+    if (normalized && normalized !== "text/plain") return requested.split(";")[0].trim();
+    return output.mimeTypes?.[0] ?? "application/octet-stream";
   }
   /* ----------------------------------- processes ----------------------------------- */
   defineProcesses() {
@@ -105923,6 +109488,54 @@ var WpsService = class {
         }
       },
       {
+        id: "vec:Transform",
+        title: "Transform",
+        abstract: "Computes a new feature collection from the input one by renaming, deleting and computing attributes with ECQL expressions (name=expression separated by semicolons or newlines).",
+        inputs: [
+          layerInput(),
+          {
+            identifier: "transform",
+            title: "Transform specification",
+            abstract: "Select-style specifiers: name=expression, separated by semicolons or newlines",
+            type: "literal",
+            dataType: "string",
+            minOccurs: 1,
+            maxOccurs: 1
+          },
+          filterInput(),
+          maxFeaturesInput()
+        ],
+        outputs: [featureCollectionOutput],
+        run: async (inputs) => {
+          const specs = parseTransformSpecs(inputs.transform ?? "");
+          const { features } = await queryFeatures(inputs.typeName, inputs.filter, inputs.maxFeatures);
+          const transformed = features.map((feature) => {
+            const properties = {};
+            let geometry = null;
+            for (const spec of specs) {
+              const value = evaluateExpression(spec.expression, {
+                geometry: feature.geometry,
+                properties: feature.properties ?? {}
+              });
+              if (isGeometryLike(value)) {
+                geometry = value;
+              } else {
+                properties[spec.name] = value === void 0 ? null : value;
+              }
+            }
+            if (specs.some((spec) => spec.geometry) && geometry === null) geometry = feature.geometry;
+            return { ...feature, geometry, properties };
+          });
+          return {
+            result: JSON.stringify({
+              type: "FeatureCollection",
+              numberReturned: transformed.length,
+              features: transformed
+            })
+          };
+        }
+      },
+      {
         id: "vec:Reproject",
         title: "Reproject GeoJSON",
         abstract: "Reprojects a GeoJSON geometry into the target CRS.",
@@ -106035,6 +109648,156 @@ var WpsService = class {
         }
       ),
       {
+        id: "gs:Import",
+        title: "Import feature collection",
+        abstract: "Imports a GeoJSON feature collection as a layer in the GeoServer catalog. Returns the qualified layer name (workspace:layer).",
+        inputs: [
+          {
+            identifier: "features",
+            title: "Input feature collection",
+            abstract: "GeoJSON FeatureCollection to publish (properties and geometry are kept unchanged unless reprojection applies)",
+            type: "complex",
+            mimeTypes: [MIME.geoJson, MIME.json, "application/json"],
+            minOccurs: 1,
+            maxOccurs: 1
+          },
+          { identifier: "workspace", title: "Workspace", abstract: "Target workspace (defaults to the catalog default workspace)", type: "literal", dataType: "string", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "store", title: "Store", abstract: 'Target GeoJSON data store (defaults to an existing GeoJSON store or "imported")', type: "literal", dataType: "string", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "name", title: "Layer name", abstract: 'Name of the new feature type/layer (defaults to the collection "name" member)', type: "literal", dataType: "string", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "srs", title: "Target CRS", abstract: "Declared/target CRS, e.g. EPSG:4326 (defaults to the source CRS)", type: "literal", dataType: "string", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "srsHandling", title: "SRS handling", abstract: "FORCE_DECLARED (default), REPROJECT_TO_DECLARED or NONE", type: "literal", dataType: "string", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "styleName", title: "Style", abstract: "Existing style to use as the layer default style", type: "literal", dataType: "string", minOccurs: 0, maxOccurs: 1 }
+        ],
+        outputs: [{ identifier: "layerName", title: "Layer name", type: "literal", dataType: "string" }],
+        run: async (inputs) => {
+          if (!this.importer) {
+            throw new PlatformError("gs:Import requires the importer service, which is not enabled on this deployment.", {
+              kind: "unsupported",
+              code: "OperationNotSupported",
+              locator: "importer"
+            });
+          }
+          const raw = (inputs.features ?? "").trim();
+          if (!raw) throw validationError("Input 'features' is required (GeoJSON FeatureCollection).", "features");
+          let document3;
+          try {
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+              throw new Error("expected a JSON object");
+            }
+            document3 = parsed;
+          } catch (error) {
+            throw validationError(
+              `Input 'features' is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+              "features"
+            );
+          }
+          if (document3.type !== "FeatureCollection" || !Array.isArray(document3.features)) {
+            throw validationError("Input 'features' must be a GeoJSON FeatureCollection.", "features");
+          }
+          if (document3.features.length === 0) {
+            throw validationError("Input 'features' contains no features.", "features");
+          }
+          const collectionName = typeof document3.name === "string" && document3.name.trim() !== "" ? document3.name.trim() : void 0;
+          const name2 = inputs.name?.trim() || collectionName;
+          if (!name2) {
+            throw validationError(
+              "Input 'name' is required when the feature collection has no 'name' member.",
+              "name"
+            );
+          }
+          const workspace = inputs.workspace?.trim() || this.catalog.defaultWorkspace()?.name;
+          if (!workspace) {
+            throw validationError(
+              "Input 'workspace' is required because the catalog has no default workspace.",
+              "workspace"
+            );
+          }
+          this.catalog.getWorkspace(workspace);
+          const sourceSrs = geoJsonCrsName(document3) ?? "EPSG:4326";
+          if (!await this.projection.tryResolveCrs(sourceSrs)) {
+            throw validationError(`Unknown source CRS '${sourceSrs}' in the feature collection.`, "features");
+          }
+          const requestedSrs = inputs.srs?.trim() || void 0;
+          if (requestedSrs && !await this.projection.tryResolveCrs(requestedSrs)) {
+            throw validationError(`Unknown CRS '${requestedSrs}' in input 'srs'.`, "srs");
+          }
+          const handling = (inputs.srsHandling?.trim() || "FORCE_DECLARED").toUpperCase();
+          if (!["FORCE_DECLARED", "REPROJECT_TO_DECLARED", "NONE"].includes(handling)) {
+            throw validationError(
+              `Unsupported srsHandling '${inputs.srsHandling}'. Use FORCE_DECLARED, REPROJECT_TO_DECLARED or NONE.`,
+              "srsHandling"
+            );
+          }
+          const targetSrs = handling === "NONE" ? sourceSrs : requestedSrs ?? sourceSrs;
+          let features = document3.features;
+          if (handling === "REPROJECT_TO_DECLARED" && !await this.projection.isEquivalent(sourceSrs, targetSrs)) {
+            features = await Promise.all(
+              features.map(async (feature) => {
+                if (!feature || typeof feature !== "object") return feature;
+                const geometry = feature.geometry;
+                if (!geometry || typeof geometry !== "object") return feature;
+                return {
+                  ...feature,
+                  geometry: await this.projection.transformGeometry(geometry, sourceSrs, targetSrs)
+                };
+              })
+            );
+          }
+          let store = inputs.store?.trim();
+          if (!store) {
+            const existing = this.catalog.listStores(workspace).find((entry) => entry.type === "DataStore" && (entry.provider ?? "geojson") === "geojson");
+            store = existing?.name ?? "imported";
+          }
+          let defaultStyle;
+          const styleName = inputs.styleName?.trim();
+          if (styleName) {
+            const style = this.catalog.findStyle(styleName, workspace) ?? this.catalog.findStyle(styleName);
+            if (!style) throw validationError(`Style '${styleName}' does not exist.`, "styleName");
+            defaultStyle = { name: style.name, ...style.workspace ? { workspace: style.workspace } : {} };
+          }
+          const payload = Buffer.from(JSON.stringify({ type: "FeatureCollection", features }), "utf8");
+          const result = await this.importer.import(payload, "import.geojson", {
+            workspace,
+            store,
+            name: name2,
+            srs: targetSrs,
+            publish: true,
+            ...defaultStyle ? { defaultStyle } : {}
+          });
+          return { layerName: `${result.workspace}:${result.layer ?? result.featureType}` };
+        }
+      },
+      {
+        id: "gs:Download",
+        title: "Download raw data",
+        abstract: "Downloads raw vector or raster data for a layer. Vector defaults to a zipped Shapefile; raster defaults to a zipped GeoTIFF. Requests are checked against download.properties limits.",
+        inputs: [
+          { identifier: "layerName", title: "Layer name", abstract: "Published vector or raster layer, e.g. demo:regions", type: "literal", dataType: "string", minOccurs: 1, maxOccurs: 1 },
+          { identifier: "filter", title: "CQL filter", abstract: "Optional ECQL expression for vector downloads", type: "literal", dataType: "string", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "outputFormat", title: "Output format", abstract: "image/tiff for raster; shape-zip (default) or application/geo+json for vector", type: "literal", dataType: "string", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "targetCRS", title: "Target CRS", abstract: "Output CRS, e.g. EPSG:4326 (defaults to the layer CRS)", type: "literal", dataType: "string", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "RoiCRS", title: "ROI CRS", abstract: "CRS of the ROI geometry (defaults to targetCRS)", type: "literal", dataType: "string", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "ROI", title: "Region of interest", abstract: "WKT or GeoJSON geometry used to crop the download", type: "complex", mimeTypes: ["application/wkt", "application/geo+json", "application/json"], minOccurs: 0, maxOccurs: 1 },
+          { identifier: "cropToROI", title: "Crop to ROI", abstract: "true clips to the actual ROI geometry, false/omitted clips to its envelope", type: "literal", dataType: "boolean", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "interpolation", title: "Interpolation", abstract: "Raster resampling: NEAREST (default), BILINEAR, BICUBIC2, BICUBIC", type: "literal", dataType: "string", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "targetSizeX", title: "Target width", abstract: "Raster output width in pixels", type: "literal", dataType: "integer", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "targetSizeY", title: "Target height", abstract: "Raster output height in pixels", type: "literal", dataType: "integer", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "selectedBands", title: "Selected bands", abstract: "Comma-separated 0-based band indices (raster only)", type: "literal", dataType: "string", minOccurs: 0, maxOccurs: 1 },
+          { identifier: "writeParameters", title: "Write parameters", abstract: "Reserved; this GeoTIFF writer does not support custom write parameters", type: "literal", dataType: "string", minOccurs: 0, maxOccurs: 1 }
+        ],
+        outputs: [
+          {
+            identifier: "result",
+            title: "Zipped output files to download",
+            type: "complex",
+            binary: true,
+            mimeTypes: ["application/zip", "image/tiff", "application/geo+json"]
+          }
+        ],
+        run: async (inputs, mimeType) => this.runDownload(inputs, mimeType)
+      },
+      {
         id: "vec:BBox",
         title: "Layer bounding box",
         abstract: "Computes the bounding box of a published layer.",
@@ -106070,6 +109833,225 @@ function splitDataInputs(value) {
   }
   if (current.trim()) parts.push(current.trim());
   return parts.filter((entry) => entry !== "");
+}
+var GEOMETRY_TYPES4 = /* @__PURE__ */ new Set(["Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon", "GeometryCollection"]);
+function isGeometryLike(value) {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value;
+  return typeof candidate.type === "string" && GEOMETRY_TYPES4.has(candidate.type) && ("coordinates" in candidate || Array.isArray(candidate.geometries));
+}
+function splitTransformSpecs(source) {
+  const parts = [];
+  let current = "";
+  let quote3;
+  let depth = 0;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (quote3) {
+      current += char;
+      if (char === quote3) {
+        if (source[index + 1] === quote3) {
+          current += source[index + 1];
+          index += 1;
+        } else {
+          quote3 = void 0;
+        }
+      }
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote3 = char;
+      current += char;
+      continue;
+    }
+    if (char === "(") depth += 1;
+    else if (char === ")") depth = Math.max(0, depth - 1);
+    if (depth === 0 && (char === ";" || char === "\n" || char === "\r")) {
+      parts.push(current);
+      current = "";
+      continue;
+    }
+    current += char;
+  }
+  parts.push(current);
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+function parseTransformSpecs(source) {
+  const entries2 = splitTransformSpecs(source);
+  if (entries2.length === 0) {
+    throw validationError("Input 'transform' must contain at least one name=expression specifier.", "transform");
+  }
+  return entries2.map((entry) => {
+    let quote3;
+    let depth = 0;
+    let equals = -1;
+    for (let index = 0; index < entry.length; index += 1) {
+      const char = entry[index];
+      if (quote3) {
+        if (char === quote3) {
+          if (entry[index + 1] === quote3) index += 1;
+          else quote3 = void 0;
+        }
+        continue;
+      }
+      if (char === "'" || char === '"') quote3 = char;
+      else if (char === "(") depth += 1;
+      else if (char === ")") depth = Math.max(0, depth - 1);
+      else if (char === "=" && depth === 0) {
+        equals = index;
+        break;
+      }
+    }
+    if (equals <= 0 || equals === entry.length - 1) {
+      throw validationError(`Invalid transform specifier '${entry}'; expected name=expression.`, "transform");
+    }
+    const name2 = entry.slice(0, equals).trim();
+    const expressionText = entry.slice(equals + 1).trim();
+    if (!/^[A-Za-z_][A-Za-z0-9_.-]*$/.test(name2)) {
+      throw validationError(`Invalid output attribute name '${name2}' in transform specifier.`, "transform");
+    }
+    if (!expressionText) {
+      throw validationError(`Missing expression for '${name2}' in transform specifier.`, "transform");
+    }
+    const expression = parseCqlExpression(expressionText);
+    const geometry = ["the_geom", "geom", "geometry"].includes(name2.toLowerCase());
+    return { name: name2, expression, geometry };
+  });
+}
+function geoJsonCrsName(document3) {
+  const crs = document3.crs;
+  let raw;
+  if (typeof crs === "string") raw = crs;
+  else if (crs && typeof crs === "object") {
+    raw = crs.properties?.name;
+  }
+  if (typeof raw !== "string") return void 0;
+  const trimmed = raw.trim();
+  if (trimmed === "") return void 0;
+  if (/CRS84$/i.test(trimmed) || /CRS:84$/i.test(trimmed)) return "EPSG:4326";
+  const epsg = /(?:^|:)EPSG(?::[0-9.]*)?::?(\d+)$/i.exec(trimmed) ?? /^EPSG:(\d+)$/i.exec(trimmed);
+  return epsg ? `EPSG:${epsg[1]}` : trimmed;
+}
+var DEFAULT_DOWNLOAD_LIMITS = {
+  maxFeatures: 1e5,
+  rasterSizeLimits: 64e6,
+  writeLimits: 192e6,
+  hardOutputLimit: 52428800,
+  compressionLevel: 4
+};
+function normalizeDownloadMime(raw) {
+  return (raw ?? "").trim().toLowerCase().split(";")[0].trim();
+}
+function parseOptionalPositiveInt(raw, locator) {
+  if (raw === void 0 || raw.trim() === "") return void 0;
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    throw validationError(`Input '${locator}' must be a positive integer.`, locator);
+  }
+  const value = Number(trimmed);
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw validationError(`Input '${locator}' must be a positive integer.`, locator);
+  }
+  return value;
+}
+function parseOptionalBoolean(raw, locator) {
+  if (raw === void 0 || raw.trim() === "") return void 0;
+  const value = raw.trim().toLowerCase();
+  if (value === "true" || value === "1" || value === "yes") return true;
+  if (value === "false" || value === "0" || value === "no") return false;
+  throw validationError(`Input '${locator}' must be true or false.`, locator);
+}
+function parseSelectedBands(raw, bandCount) {
+  if (raw === void 0 || raw.trim() === "") return void 0;
+  const tokens = raw.split(/[\s,]+/).filter(Boolean);
+  if (tokens.length === 0) return void 0;
+  const selected = [];
+  for (const token of tokens) {
+    if (!/^\d+$/.test(token)) {
+      throw validationError(`Input 'selectedBands' must list 0-based band indices, got '${token}'.`, "selectedBands");
+    }
+    const index = Number(token);
+    if (index < 0 || index >= bandCount) {
+      throw validationError(
+        `Band index ${index} is out of range for a ${bandCount}-band coverage.`,
+        "selectedBands"
+      );
+    }
+    if (!selected.includes(index)) selected.push(index);
+  }
+  return selected;
+}
+function parseInterpolation(raw) {
+  if (raw === void 0 || raw.trim() === "") return "nearest";
+  const value = raw.trim().toUpperCase();
+  if (value === "NEAREST") return "nearest";
+  if (value === "BILINEAR") return "bilinear";
+  if (value === "BICUBIC" || value === "BICUBIC2") return "cubic";
+  throw validationError(`Unsupported interpolation '${raw}'. Use NEAREST, BILINEAR or BICUBIC.`, "interpolation");
+}
+var DOWNLOAD_GEOMETRY_TYPES = /* @__PURE__ */ new Set([
+  "Point",
+  "LineString",
+  "Polygon",
+  "MultiPoint",
+  "MultiLineString",
+  "MultiPolygon",
+  "GeometryCollection"
+]);
+function parseDownloadGeometry(raw, locator) {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("{")) {
+    let parsed;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch (error) {
+      throw validationError(
+        `Input '${locator}' is not valid GeoJSON: ${error instanceof Error ? error.message : String(error)}`,
+        locator
+      );
+    }
+    const candidate = parsed;
+    if (candidate && candidate.type === "Feature" && candidate.geometry && typeof candidate.geometry === "object") {
+      return parseDownloadGeometry(JSON.stringify(candidate.geometry), locator);
+    }
+    if (!candidate || typeof candidate !== "object" || typeof candidate.type !== "string" || !DOWNLOAD_GEOMETRY_TYPES.has(candidate.type)) {
+      throw validationError(`Input '${locator}' is not a GeoJSON geometry.`, locator);
+    }
+    return parsed;
+  }
+  try {
+    return parseGeometryLiteral(trimmed).geometry;
+  } catch (error) {
+    throw validationError(
+      `Input '${locator}' must be a WKT or GeoJSON geometry: ${error instanceof Error ? error.message : String(error)}`,
+      locator
+    );
+  }
+}
+function bboxPolygon(bbox) {
+  const [minX, minY, maxX, maxY] = bbox;
+  return {
+    type: "Polygon",
+    coordinates: [
+      [
+        [minX, minY],
+        [maxX, minY],
+        [maxX, maxY],
+        [minX, maxY],
+        [minX, minY]
+      ]
+    ]
+  };
+}
+function downloadFileBase(name2) {
+  return name2.replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "download";
+}
+function downloadLimitError(limit, actual, allowed) {
+  return new PlatformError(`Download exceeds ${limit} limit (${actual} > ${allowed}).`, {
+    kind: "validation",
+    code: "InvalidParameterValue",
+    locator: "download"
+  });
 }
 
 // packages/protocols-csw/src/service.ts
@@ -106187,7 +110169,9 @@ var CswService = class {
       "GreaterThan",
       "LessThanEqualTo",
       "GreaterThanEqualTo",
-      "Like"
+      "Like",
+      "Between",
+      "NullCheck"
     ]) {
       xml.element("ogc:ComparisonOperator", void 0, [{ name: "name", value: operator }], "ogc");
     }
@@ -106797,7 +110781,7 @@ var CswService = class {
   }
 };
 function cswRecordFeature(record) {
-  const geometry = record.bbox ? bboxPolygon(record.bbox) : null;
+  const geometry = record.bbox ? bboxPolygon2(record.bbox) : null;
   const properties = {
     identifier: record.identifier,
     title: record.title,
@@ -106820,7 +110804,7 @@ function cswRecordFeature(record) {
   }
   return { id: record.identifier, geometry, properties };
 }
-function bboxPolygon(bbox) {
+function bboxPolygon2(bbox) {
   const [minX, minY, maxX, maxY] = bbox;
   return {
     type: "Polygon",
@@ -106880,7 +110864,7 @@ var CQL_OPERATORS = [">=", "<=", "<>", "!=", "==", "=", ">", "<"];
 var KNOWN_PROPERTIES = ["identifier", "title", "abstract", "type", "modified", "anytext"];
 function cqlError(source, reason) {
   return validationError(
-    `Unsupported CQL constraint '${source}': ${reason}. Supported: identifier/title/abstract/type/modified/AnyText with =, <>, >, <, >=, <= or LIKE, combined with AND, OR, NOT and parentheses.`,
+    `Unsupported CQL constraint '${source}': ${reason}. Supported: identifier/title/abstract/type/modified/AnyText with =, <>, >, <, >=, <=, LIKE, BETWEEN ... AND ... or IS [NOT] NULL, combined with AND, OR, NOT and parentheses.`,
     "constraint"
   );
 }
@@ -106958,6 +110942,25 @@ function parseCql2(source) {
       throw validationError(`Unsupported CQL property '${property}'.`, "constraint");
     }
     const token = peek();
+    if (token?.kind === "word" && token.value.toUpperCase() === "IS") {
+      index += 1;
+      let negate = false;
+      if (isKeyword("NOT")) {
+        index += 1;
+        negate = true;
+      }
+      if (!isKeyword("NULL")) throw cqlError(source, "expected 'NULL' after 'IS'");
+      index += 1;
+      return { kind: "null", property: normalized, negate };
+    }
+    if (token?.kind === "word" && token.value.toUpperCase() === "BETWEEN") {
+      index += 1;
+      const lower = expectLiteral();
+      if (!isKeyword("AND")) throw cqlError(source, "expected 'AND' in BETWEEN expression");
+      index += 1;
+      const upper = expectLiteral();
+      return { kind: "between", property: normalized, lower, upper };
+    }
     let operator;
     if (token?.kind === "word" && token.value.toUpperCase() === "LIKE") {
       operator = "LIKE";
@@ -107046,6 +111049,14 @@ function matchesNode(record, node) {
       return matchesNode(record, node.left) || matchesNode(record, node.right);
     case "not":
       return !matchesNode(record, node.operand);
+    case "between": {
+      const value = fieldValue(record, node.property);
+      return compareValues4(value, node.lower) >= 0 && compareValues4(value, node.upper) <= 0;
+    }
+    case "null": {
+      const isNull = fieldValue(record, node.property) === "";
+      return node.negate ? !isNull : isNull;
+    }
     case "comparison": {
       const value = fieldValue(record, node.property);
       switch (node.operator) {
@@ -107550,14 +111561,14 @@ function sridOf(schema) {
 
 // packages/rest-api/src/service.ts
 init_src();
-import { readdir as readdir12, stat as stat15 } from "node:fs/promises";
+import { readdir as readdir12, stat as stat16 } from "node:fs/promises";
 import { freemem, loadavg, totalmem } from "node:os";
-import { isAbsolute as isAbsolute11, relative as relative3, resolve as resolve16, sep as sep5 } from "node:path";
+import { isAbsolute as isAbsolute12, relative as relative4, resolve as resolve16, sep as sep5 } from "node:path";
 
 // packages/monitoring/src/request-log.ts
 import { createReadStream } from "node:fs";
-import { appendFile as appendFile2, mkdir as mkdir6, readdir as readdir10, rm as rm4, stat as stat13, writeFile as writeFile8 } from "node:fs/promises";
-import { join as join13, resolve as resolve13 } from "node:path";
+import { appendFile as appendFile2, mkdir as mkdir8, readdir as readdir10, rm as rm4, stat as stat13, writeFile as writeFile10 } from "node:fs/promises";
+import { join as join14, resolve as resolve13 } from "node:path";
 import { createInterface } from "node:readline";
 var FILE_PREFIX = "requests-";
 var FILE_SUFFIX = ".jsonl";
@@ -107586,7 +111597,7 @@ var JsonlRequestLog = class {
     return this.directory;
   }
   async open() {
-    await mkdir6(this.directory, { recursive: true });
+    await mkdir8(this.directory, { recursive: true });
     await this.prune();
   }
   /** 追加一条记录。写盘失败只记录日志，不影响请求本身。 */
@@ -107612,7 +111623,7 @@ var JsonlRequestLog = class {
     this.pending.clear();
     for (const [name2, lines] of batches) {
       try {
-        await appendFile2(join13(this.directory, name2), `${lines.join("\n")}
+        await appendFile2(join14(this.directory, name2), `${lines.join("\n")}
 `, "utf8");
       } catch (error) {
         this.logger?.warn(
@@ -107637,7 +111648,7 @@ var JsonlRequestLog = class {
     let scanned = 0;
     let skippedLines = 0;
     for (const file of files) {
-      const stream = createReadStream(join13(this.directory, file), { encoding: "utf8" });
+      const stream = createReadStream(join14(this.directory, file), { encoding: "utf8" });
       const reader2 = createInterface({ input: stream, crlfDelay: Infinity });
       for await (const line of reader2) {
         if (line.trim() === "") continue;
@@ -107667,7 +111678,7 @@ var JsonlRequestLog = class {
       if (!date) continue;
       if (startOfUtcDay(date).getTime() < cutoff.getTime()) {
         try {
-          await rm4(join13(this.directory, file), { force: true });
+          await rm4(join14(this.directory, file), { force: true });
           removed += 1;
         } catch (error) {
           this.logger?.warn(
@@ -107940,7 +111951,7 @@ function styleBody(style) {
 // packages/rest-api/src/resources.ts
 init_src();
 import { readdir as readdir11, stat as stat14 } from "node:fs/promises";
-import { isAbsolute as isAbsolute10, join as join14, resolve as resolve14, sep as sep4 } from "node:path";
+import { isAbsolute as isAbsolute10, join as join15, resolve as resolve14, sep as sep4 } from "node:path";
 var DEFAULT_EXCLUDE = ["cache", "logs", "temp", "backups"];
 function resolveSafePath(root, relativePath) {
   const requested = (relativePath ?? "").trim();
@@ -107960,7 +111971,7 @@ function resolveSafePath(root, relativePath) {
   if (segments.some((segment) => segment === "..")) {
     throw new PlatformError('path \u4E0D\u5141\u8BB8\u5305\u542B ".."\u3002', { kind: "validation", code: "InvalidParameterValue", locator: "path" });
   }
-  const absolute = resolve14(join14(root, ...segments));
+  const absolute = resolve14(join15(root, ...segments));
   const rootResolved = resolve14(root);
   if (absolute !== rootResolved && !absolute.startsWith(`${rootResolved}${sep4}`)) {
     throw new PlatformError("path \u8D8A\u51FA\u6570\u636E\u76EE\u5F55\u3002", { kind: "validation", code: "InvalidParameterValue", locator: "path" });
@@ -107968,22 +111979,22 @@ function resolveSafePath(root, relativePath) {
   return { absolute, relative: segments.join("/") };
 }
 async function listDataResources(root, relativePath, options = {}) {
-  const { absolute, relative: relative5 } = resolveSafePath(root, relativePath);
+  const { absolute, relative: relative6 } = resolveSafePath(root, relativePath);
   const info = await stat14(absolute).catch(() => void 0);
   if (!info) {
-    throw new PlatformError(`\u8D44\u6E90\u4E0D\u5B58\u5728\uFF1A${relative5 || "/"}`, { kind: "not_found", code: "NotFound", locator: "path" });
+    throw new PlatformError(`\u8D44\u6E90\u4E0D\u5B58\u5728\uFF1A${relative6 || "/"}`, { kind: "not_found", code: "NotFound", locator: "path" });
   }
   if (!info.isDirectory()) {
-    throw new PlatformError(`\u4E0D\u662F\u76EE\u5F55\uFF1A${relative5}`, { kind: "validation", code: "InvalidParameterValue", locator: "path" });
+    throw new PlatformError(`\u4E0D\u662F\u76EE\u5F55\uFF1A${relative6}`, { kind: "validation", code: "InvalidParameterValue", locator: "path" });
   }
   const exclude = new Set((options.exclude ?? DEFAULT_EXCLUDE).map((entry) => entry.toLowerCase()));
   const limit = options.limit ?? 500;
   const entries2 = await readdir11(absolute, { withFileTypes: true });
   const result = [];
   for (const entry of entries2) {
-    if (relative5 === "" && exclude.has(entry.name.toLowerCase())) continue;
-    const childRelative = relative5 === "" ? entry.name : `${relative5}/${entry.name}`;
-    const childAbsolute = join14(absolute, entry.name);
+    if (relative6 === "" && exclude.has(entry.name.toLowerCase())) continue;
+    const childRelative = relative6 === "" ? entry.name : `${relative6}/${entry.name}`;
+    const childAbsolute = join15(absolute, entry.name);
     const childInfo = await stat14(childAbsolute).catch(() => void 0);
     if (!childInfo) continue;
     result.push({
@@ -108070,8 +112081,9 @@ init_src();
 // packages/rest-api/src/coverage-upload.ts
 init_src();
 init_src2();
-import { mkdir as mkdir7, rename as rename8, unlink, writeFile as writeFile9 } from "node:fs/promises";
-import { basename as basename6, resolve as resolve15 } from "node:path";
+import { mkdir as mkdir9, realpath as realpath2, rename as rename10, stat as stat15, unlink, writeFile as writeFile11 } from "node:fs/promises";
+import { basename as basename6, extname as extname6, isAbsolute as isAbsolute11, relative as relative3, resolve as resolve15 } from "node:path";
+var TIFF_EXTENSIONS = /* @__PURE__ */ new Set([".tif", ".tiff", ".geotiff", ".gtiff"]);
 var DEFAULT_MAX_BYTES = 64 * 1024 * 1024;
 var CoverageUploader = class {
   dataDir;
@@ -108098,9 +112110,9 @@ var CoverageUploader = class {
     const existing = this.catalog.listStores(workspace).find((store2) => store2.name === storeName);
     if (existing) this.assertReusableStore(existing, targetPath);
     const directory = resolve15(this.dataDir, `coverages/${workspace}/${storeName}`);
-    await mkdir7(directory, { recursive: true });
+    await mkdir9(directory, { recursive: true });
     const temporary = `${targetPath}.${process.pid}.upload`;
-    await writeFile9(temporary, request.data);
+    await writeFile11(temporary, request.data);
     let store;
     let createdStore = false;
     let metadata;
@@ -108157,6 +112169,124 @@ var CoverageUploader = class {
       createdStore
     };
   }
+  /**
+   * 引用 dataDir 内**已有**的 GeoTIFF（`PUT .../external.geotiff?file=...`），不复制文件。
+   *
+   * 安全边界（AGENTS.md §1.18 / §7）：只接受相对 dataDir 的路径，解析后与 realpath 后都必须
+   * 落在 dataDir 内（防 `..` 与符号链接逃逸），必须是普通文件且扩展名为 TIFF；任何失败都
+   * 不触碰文件系统。元数据（CRS/包络/波段）同样来自真实 provider 解析，不从请求参数猜。
+   */
+  async reference(request) {
+    const workspace = request.workspace;
+    this.catalog.getWorkspace(workspace);
+    const storeName = assertSafeName(request.store, "store");
+    const name2 = assertSafeName(request.name ?? storeName, "name");
+    const configure = (request.configure ?? "all").toLowerCase();
+    if (configure !== "all" && configure !== "first" && configure !== "none") {
+      throw validationError(`Unsupported configure value '${request.configure}'; use all, first or none.`, "configure");
+    }
+    const rawFile = request.file.trim();
+    if (!rawFile) throw validationError("'file' must not be empty.", "file");
+    if (rawFile.includes("\0")) throw validationError("'file' must not contain NUL bytes.", "file");
+    if (isAbsolute11(rawFile) || /^[A-Za-z]:[\\/]/.test(rawFile)) {
+      throw validationError("'file' must be a path relative to the data directory.", "file");
+    }
+    const dataDirReal = await realpath2(this.dataDir);
+    const candidate = resolve15(this.dataDir, rawFile);
+    const candidateRelative = relative3(this.dataDir, candidate);
+    if (candidateRelative === "" || candidateRelative.startsWith("..") || isAbsolute11(candidateRelative)) {
+      throw validationError("'file' must stay inside the data directory.", "file");
+    }
+    let real;
+    let info;
+    try {
+      real = await realpath2(candidate);
+      info = await stat15(real);
+    } catch {
+      throw validationError(`Referenced file '${rawFile}' does not exist in the data directory.`, "file");
+    }
+    const realRelative = relative3(dataDirReal, real);
+    if (realRelative === "" || realRelative.startsWith("..") || isAbsolute11(realRelative)) {
+      throw validationError("'file' must resolve inside the data directory.", "file");
+    }
+    if (!info.isFile()) throw validationError(`'${rawFile}' is not a regular file.`, "file");
+    if (!TIFF_EXTENSIONS.has(extname6(real).toLowerCase())) {
+      throw validationError(`'${rawFile}' is not a GeoTIFF file (expected .tif/.tiff/.geotiff/.gtiff).`, "file");
+    }
+    const relativeFile = toPosix(relative3(this.dataDir, candidate));
+    const existing = this.catalog.listStores(workspace).find((store2) => store2.name === storeName);
+    if (existing) {
+      if (existing.type !== "CoverageStore") {
+        throw conflictError(`Store '${workspace}:${storeName}' is a ${existing.type}; GeoTIFF references need a CoverageStore.`);
+      }
+      const provider = existing.provider ?? "geotiff";
+      if (provider !== this.provider) {
+        throw conflictError(`Store '${workspace}:${storeName}' uses provider '${provider}', not '${this.provider}'.`);
+      }
+      const url = existing.connectionParameters.url ?? existing.connectionParameters.file;
+      if (!url) throw conflictError(`Store '${workspace}:${storeName}' has no url connection parameter.`);
+      if (this.resolveSourcePath(url) !== candidate) {
+        throw conflictError(
+          `Store '${workspace}:${storeName}' already serves '${url}'; a GeoTIFF store holds a single file. Reference '${relativeFile}' under a new store.`
+        );
+      }
+    }
+    let metadata;
+    try {
+      metadata = await inspectCoverageSource(
+        this.registry,
+        { provider: this.provider, workspace, connectionParameters: { url: relativeFile } },
+        resourceNameOf(relativeFile)
+      );
+    } catch (error) {
+      throw new PlatformError(
+        `\u5F15\u7528\u7684\u6587\u4EF6\u4E0D\u662F\u53EF\u8BFB\u53D6\u7684 GeoTIFF\uFF1A${error instanceof Error ? error.message : String(error)}`,
+        { kind: "validation", code: "InvalidParameterValue", locator: "file" }
+      );
+    }
+    let store;
+    let createdStore = false;
+    if (existing) {
+      store = existing;
+    } else {
+      try {
+        store = await this.createStore(workspace, storeName, relativeFile, request.actor);
+        createdStore = true;
+      } catch (error) {
+        throw error;
+      }
+    }
+    const baseResult = {
+      workspace,
+      store: store.name,
+      file: relativeFile,
+      bytes: info.size,
+      width: metadata.width,
+      height: metadata.height,
+      crs: metadata.crs,
+      bbox: metadata.bbox,
+      bands: metadata.bands.length,
+      createdStore
+    };
+    if (configure === "none") return baseResult;
+    try {
+      const coverage = await this.publishCoverage(
+        workspace,
+        store.name,
+        name2,
+        metadata,
+        request.actor,
+        resourceNameOf(relativeFile)
+      );
+      const layer = await this.publishLayer(workspace, coverage.name, request.actor);
+      return { ...baseResult, coverage: coverage.name, ...layer ? { layer } : {} };
+    } catch (error) {
+      if (createdStore) {
+        await this.catalog.deleteStore(workspace, store.name).catch(() => void 0);
+      }
+      throw error;
+    }
+  }
   /* ------------------------------------ internals ----------------------------------- */
   async createStore(workspace, name2, relativeFile, actor) {
     return this.catalog.createStore(
@@ -108196,7 +112326,7 @@ var CoverageUploader = class {
     const cleaned = url.replace(/^file:/i, "").replace(/^\/\//, "");
     return cleaned.startsWith("/") || /^[A-Za-z]:[\\/]/.test(cleaned) ? resolve15(cleaned) : resolve15(this.dataDir, cleaned);
   }
-  async publishCoverage(workspace, store, name2, metadata, actor) {
+  async publishCoverage(workspace, store, name2, metadata, actor, nativeName = name2) {
     const existing = this.catalog.findCoverage(workspace, name2);
     if (existing && existing.store !== store) {
       throw conflictError(
@@ -108206,6 +112336,7 @@ var CoverageUploader = class {
     const geographic = /^(CRS:84|EPSG:4326|OGC:CRS84)$/i.test(metadata.crs);
     const patch = {
       srs: metadata.crs,
+      nativeName,
       nativeCRS: metadata.crs,
       nativeBoundingBox: metadata.bbox,
       ...geographic ? { latLonBoundingBox: metadata.bbox } : {}
@@ -108214,7 +112345,7 @@ var CoverageUploader = class {
       return this.catalog.updateCoverage(workspace, store, name2, patch, { actor });
     }
     return this.catalog.createCoverage(
-      { workspace, store, name: name2, nativeName: name2, title: name2, ...patch },
+      { workspace, store, name: name2, title: name2, ...patch },
       { actor }
     );
   }
@@ -108273,14 +112404,14 @@ function resourceNameOf(path) {
 }
 async function replaceFile(source, target) {
   try {
-    await rename8(source, target);
+    await rename10(source, target);
   } catch (error) {
     const code = error.code;
     if (code !== "EPERM" && code !== "EACCES" && code !== "EBUSY") throw error;
     await unlink(target).catch((unlinkError) => {
       if (unlinkError.code !== "ENOENT") throw unlinkError;
     });
-    await rename8(source, target);
+    await rename10(source, target);
   }
 }
 function relativePathOf(path, base) {
@@ -108332,6 +112463,9 @@ var RestApi = class {
   requestLog;
   authProviders;
   gridSetService;
+  lockManager;
+  transformService;
+  filterChainService;
   publicBaseUrl;
   taskQueue;
   importer;
@@ -108361,6 +112495,9 @@ var RestApi = class {
       });
     }
     if (options.gridSetService) this.gridSetService = options.gridSetService;
+    if (options.lockManager) this.lockManager = options.lockManager;
+    if (options.transformService) this.transformService = options.transformService;
+    if (options.filterChainService) this.filterChainService = options.filterChainService;
     this.publicBaseUrl = options.baseUrl.replace(/\/$/, "");
     this.registerRoutes();
   }
@@ -108459,6 +112596,8 @@ var RestApi = class {
     add(["GET"], /^\/about\/status$/i, () => this.systemStatus());
     add(["GET", "POST"], /^\/reload$/i, () => this.reload());
     add(["POST"], /^\/reset$/i, () => this.reload());
+    add(["GET"], /^\/locks$/i, (_match, context) => this.listLocks(context));
+    add(["GET"], /^\/locks\/([^/]+)$/i, (match) => this.getLock(decodeURIComponent(match[1])));
     add(["GET"], /^\/workspaces$/i, () => this.listWorkspaces());
     add(["POST"], /^\/workspaces$/i, (_m, context) => this.createWorkspace(context));
     add(["GET"], /^\/workspaces\/([^/]+)$/i, (match) => this.getWorkspace(decodeURIComponent(match[1])));
@@ -108667,11 +112806,42 @@ var RestApi = class {
       /^\/workspaces\/([^/]+)\/coveragestores\/([^/]+)\/file\.(tif|tiff|geotiff|gtiff)$/i,
       (match, context) => this.uploadCoverage(decodeURIComponent(match[1]), decodeURIComponent(match[2]), context)
     );
+    add(
+      ["PUT"],
+      /^\/workspaces\/([^/]+)\/coveragestores\/([^/]+)\/external\.(tif|tiff|geotiff|gtiff)$/i,
+      (match, context) => this.referenceCoverage(decodeURIComponent(match[1]), decodeURIComponent(match[2]), context)
+    );
     add(["GET"], /^\/monitoring\/requests$/i, (_match, context) => this.monitoringRequests(context));
     add(["GET"], /^\/resource(\/.*)?$/i, (match, context) => this.resourceBrowser(match[1] ?? "", context));
     add(["GET"], /^\/fonts$/i, () => this.listFonts());
-    add(["GET"], /^\/transforms$/i, () => this.listTransforms());
-    add(["GET"], /^\/filterChains$/i, () => this.listFilterChains());
+    const transformCollection = (match, context) => {
+      void match;
+      return context.method === "POST" ? this.createTransform(context) : this.listTransforms();
+    };
+    const transformItem = (match, context) => {
+      const name2 = decodeURIComponent(match[1]);
+      if (context.method === "GET") return this.getTransform(name2);
+      if (context.method === "PUT") return this.updateTransform(name2, context);
+      return this.deleteTransform(name2, context);
+    };
+    add(["GET", "POST"], /^\/transforms$/i, transformCollection);
+    add(["GET", "PUT", "DELETE"], /^\/transforms\/([^/]+)$/i, transformItem);
+    add(["GET", "POST"], /^\/services\/wfs\/transforms$/i, transformCollection);
+    add(["GET", "PUT", "DELETE"], /^\/services\/wfs\/transforms\/([^/]+)$/i, transformItem);
+    const filterChainCollection = (match, context) => {
+      void match;
+      return context.method === "POST" ? this.createFilterChain(context) : this.listFilterChains();
+    };
+    const filterChainItem = (match, context) => {
+      const name2 = decodeURIComponent(match[1]);
+      if (context.method === "GET") return this.getFilterChain(name2);
+      if (context.method === "PUT") return this.updateFilterChain(name2, context);
+      return this.deleteFilterChain(name2, context);
+    };
+    add(["GET", "POST"], /^\/filterChains$/i, filterChainCollection);
+    add(["GET", "PUT", "DELETE"], /^\/filterChains\/([^/]+)$/i, filterChainItem);
+    add(["GET", "POST"], /^\/security\/filterChains$/i, filterChainCollection);
+    add(["GET", "PUT", "DELETE"], /^\/security\/filterChains\/([^/]+)$/i, filterChainItem);
     add(["GET"], /^\/authProviders$/i, () => this.listAuthProviders());
     add(["GET"], /^\/resources$/i, (_match, context) => this.listResourcesEndpoint(context));
   }
@@ -108714,25 +112884,143 @@ var RestApi = class {
     const families = await listFontFamilies();
     return this.json({ fonts: families.map((name2) => ({ name: name2 })) });
   }
-  /**
-   * `GET /rest/transforms`：渲染变换注册表。
-   *
-   * 本项目没有渲染变换插件机制（EXT-03/04 未做），所以是空注册表。返回 `note`
-   * 而不是伪造内置项——客户端看到"没有可用的变换"是事实，看到假的 `vec:PointStacker`
-   * 才会出问题。
-   */
-  listTransforms() {
+  /** `GET /rest/locks`：活动要素锁列表（只读监控；过期租约在列表前被清理）。 */
+  async listLocks(context) {
+    if (!this.lockManager) {
+      return this.json({ locks: [], total: 0, note: "No feature lock manager is configured on this deployment." });
+    }
+    const typeName2 = context.query.typeName ?? context.query.type;
+    const locks = (await this.lockManager.list()).filter((lock) => {
+      if (!typeName2) return true;
+      if (lock.typeName === typeName2) return true;
+      return !typeName2.includes(":") && lock.typeName.split(":").pop() === typeName2;
+    });
     return this.json({
-      transforms: [],
-      note: "\u6E32\u67D3\u53D8\u6362\u63D2\u4EF6\u672A\u5B9E\u73B0\uFF08EXT-03/04\uFF09\uFF1B\u8BE5\u6CE8\u518C\u8868\u4E3A\u7A7A\u662F\u9884\u671F\u72B6\u6001\u3002"
+      locks: locks.map((lock) => ({
+        id: lock.id,
+        typeName: lock.typeName,
+        featureIds: lock.featureIds,
+        createdAt: new Date(lock.createdAt).toISOString(),
+        expiresAt: new Date(lock.expiresAt).toISOString()
+      })),
+      total: locks.length
     });
   }
-  /** `GET /rest/filterChains`：请求/响应过滤器链，同上，空注册表。 */
-  listFilterChains() {
+  /** `GET /rest/locks/{id}`：单个活动锁；不存在或已过期 404。 */
+  async getLock(lockId) {
+    if (!this.lockManager) {
+      throw notFoundError(`Lock '${lockId}' not found (no lock manager configured).`, "NotFound", { locator: "LOCKID" });
+    }
+    const lock = await this.lockManager.get(lockId);
+    if (!lock) {
+      throw notFoundError(`Lock '${lockId}' does not exist or has expired.`, "NotFound", { locator: "LOCKID" });
+    }
     return this.json({
-      filterChains: [],
-      note: "\u8BF7\u6C42/\u54CD\u5E94\u8FC7\u6EE4\u5668\u94FE\u672A\u5B9E\u73B0\uFF1B\u8BE5\u6CE8\u518C\u8868\u4E3A\u7A7A\u662F\u9884\u671F\u72B6\u6001\u3002"
+      lock: {
+        id: lock.id,
+        typeName: lock.typeName,
+        featureIds: lock.featureIds,
+        createdAt: new Date(lock.createdAt).toISOString(),
+        expiresAt: new Date(lock.expiresAt).toISOString()
+      }
     });
+  }
+  requireTransforms() {
+    if (!this.transformService) {
+      throw new PlatformError("\u8F93\u51FA\u53D8\u6362\u670D\u52A1\u672A\u542F\u7528\u3002", { kind: "unsupported", code: "OperationNotSupported" });
+    }
+    return this.transformService;
+  }
+  /** `GET /rest/transforms`：已注册的 WFS 输出变换列表（摘要 + href）。 */
+  listTransforms() {
+    const service = this.requireTransforms();
+    return this.json({
+      transforms: service.list().map((transform) => ({
+        name: transform.name,
+        outputFormat: transform.outputFormat,
+        ...transform.description ? { description: transform.description } : {},
+        href: `${this.baseUrl()}/rest/transforms/${encodeURIComponent(transform.name)}.json`
+      }))
+    });
+  }
+  /** `GET /rest/transforms/{name}`：完整定义（含模板体）。 */
+  getTransform(name2) {
+    const service = this.requireTransforms();
+    return this.json({ transform: service.get(name2) });
+  }
+  async createTransform(context) {
+    const service = this.requireTransforms();
+    const raw = this.wrappedSpec(context, "transform");
+    const created = await service.create(raw);
+    return this.created(`${this.baseUrl()}/rest/transforms/${encodeURIComponent(created.name)}.json`);
+  }
+  async updateTransform(name2, context) {
+    const service = this.requireTransforms();
+    const raw = this.wrappedSpec(context, "transform");
+    const updated = await service.update(name2, raw);
+    return this.json({ transform: updated });
+  }
+  async deleteTransform(name2, context) {
+    const service = this.requireTransforms();
+    await service.remove(name2);
+    return this.json({ name: name2, deleted: true, actor: context.principal.name });
+  }
+  requireFilterChains() {
+    if (!this.filterChainService) {
+      throw new PlatformError("\u8FC7\u6EE4\u5668\u94FE\u670D\u52A1\u672A\u542F\u7528\u3002", { kind: "unsupported", code: "OperationNotSupported" });
+    }
+    return this.filterChainService;
+  }
+  /** `GET /rest/filterChains`：已注册过滤链列表（摘要 + href）。 */
+  listFilterChains() {
+    const service = this.requireFilterChains();
+    return this.json({
+      filterChains: service.list().map((chain) => ({
+        name: chain.name,
+        patterns: chain.patterns,
+        filters: chain.filters,
+        disabled: chain.disabled,
+        position: chain.position,
+        ...chain.description ? { description: chain.description } : {},
+        href: `${this.baseUrl()}/rest/filterChains/${encodeURIComponent(chain.name)}.json`
+      }))
+    });
+  }
+  getFilterChain(name2) {
+    const service = this.requireFilterChains();
+    return this.json({ filterChain: service.get(name2) });
+  }
+  async createFilterChain(context) {
+    const service = this.requireFilterChains();
+    const raw = this.wrappedSpec(context, "filterChain");
+    const created = await service.create(raw);
+    return this.created(`${this.baseUrl()}/rest/filterChains/${encodeURIComponent(created.name)}.json`);
+  }
+  async updateFilterChain(name2, context) {
+    const service = this.requireFilterChains();
+    const raw = this.wrappedSpec(context, "filterChain");
+    const updated = await service.update(name2, raw);
+    return this.json({ filterChain: updated });
+  }
+  async deleteFilterChain(name2, context) {
+    const service = this.requireFilterChains();
+    await service.remove(name2);
+    return this.json({ name: name2, deleted: true, actor: context.principal.name });
+  }
+  /** 取出 `{ [wrapper]: {...} }` 或裸对象请求体；wrapper 不是对象时报 400。 */
+  wrappedSpec(context, wrapper) {
+    const payload = this.parseJson(context.body);
+    if (payload && typeof payload === "object" && !Array.isArray(payload) && wrapper in payload) {
+      const inner = payload[wrapper];
+      if (!inner || typeof inner !== "object" || Array.isArray(inner)) {
+        throw validationError(`\u8BF7\u6C42\u4F53 '${wrapper}' \u5FC5\u987B\u662F JSON \u5BF9\u8C61\u3002`, wrapper);
+      }
+      return inner;
+    }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw validationError("\u8BF7\u6C42\u4F53\u5FC5\u987B\u662F JSON \u5BF9\u8C61\u3002", "body");
+    }
+    return payload;
   }
   /** `GET /rest/authProviders`：已启用的认证后端。 */
   listAuthProviders() {
@@ -108812,6 +113100,41 @@ var RestApi = class {
       status: 201,
       contentType: MIME.jsonUtf8,
       body: JSON.stringify({ upload: result }, null, 2),
+      headers: { location }
+    };
+  }
+  /**
+   * `PUT /rest/workspaces/{ws}/coveragestores/{store}/external.geotiff?file=...`
+   *
+   * 引用 dataDir 内已有 GeoTIFF（不复制文件）；`file` 必须是 dataDir 的相对路径，
+   * 拒绝绝对路径、`..` 与符号链接逃逸；`configure=all|first|none` 与上传语义一致。
+   */
+  async referenceCoverage(workspace, store, context) {
+    if (!this.coverageUploader) {
+      throw new PlatformError("No raster provider is registered on this deployment, so GeoTIFF references are unavailable.", {
+        kind: "unsupported",
+        code: "OperationNotSupported",
+        locator: "coveragestores"
+      });
+    }
+    const bodyFile = typeof context.body === "string" ? context.body.trim() : "";
+    const file = context.query.file ?? (bodyFile.length > 0 && bodyFile.length < 4096 ? bodyFile : void 0);
+    if (!file) {
+      throw validationError("Query parameter 'file' is required (path relative to the data directory).", "file");
+    }
+    const result = await this.coverageUploader.reference({
+      file,
+      workspace,
+      store,
+      ...context.query.name ?? context.query.coverageName ? { name: context.query.name ?? context.query.coverageName } : {},
+      ...context.query.configure ? { configure: context.query.configure } : {},
+      actor: context.principal.name
+    });
+    const location = result.coverage ? `${this.baseUrl()}/rest/workspaces/${workspace}/coveragestores/${result.store}/coverages/${result.coverage}.json` : `${this.baseUrl()}/rest/workspaces/${workspace}/coveragestores/${result.store}.json`;
+    return {
+      status: 201,
+      contentType: MIME.jsonUtf8,
+      body: JSON.stringify({ reference: result }, null, 2),
       headers: { location }
     };
   }
@@ -108955,14 +113278,14 @@ var RestApi = class {
   async resourceBrowser(subpath, context) {
     const root = resolve16(this.platform.dataDir);
     const requested = resolve16(root, `.${subpath.startsWith("/") ? subpath : `/${subpath}`}`);
-    const inside = relative3(root, requested);
-    if (inside.startsWith("..") || isAbsolute11(inside)) {
+    const inside = relative4(root, requested);
+    if (inside.startsWith("..") || isAbsolute12(inside)) {
       throw validationError("Resource path escapes the data directory.", "path");
     }
     let entries2 = [];
     let stats;
     try {
-      stats = await stat15(requested);
+      stats = await stat16(requested);
     } catch {
       throw notFoundError(`\u8D44\u6E90 '${subpath || "/"}' \u4E0D\u5B58\u5728\u3002`);
     }
@@ -111145,10 +115468,13 @@ function defaultConfig(dataDir) {
       auditRequests: true,
       /**
        * 服务端会话（SEC-08）：`POST /login` 签发 HttpOnly Cookie + CSRF 值。
-       * 会话是进程内的，重启即登出；多节点需要共享存储（未实现）。
+       * 未配置 Redis 时进程内保存（重启即登出）；`redisUrl`（缺省回退 `cache.redisUrl`）
+       * 设置后使用 Redis 共享会话，多节点登录/登出/改密失效立刻一致。
        */
       session: {
-        ttlMinutes: 480
+        ttlMinutes: 480,
+        maxSessions: 1e4,
+        redisUrl: ""
       },
       /**
        * API Key 的独立限流（每分钟请求数），0 表示不限。
@@ -111205,8 +115531,8 @@ function defaultConfig(dataDir) {
 
 // apps/server/src/demo.ts
 init_src2();
-import { mkdir as mkdir8, stat as stat16, writeFile as writeFile10 } from "node:fs/promises";
-import { join as join15 } from "node:path";
+import { mkdir as mkdir10, stat as stat17, writeFile as writeFile12 } from "node:fs/promises";
+import { join as join16 } from "node:path";
 var REGIONS = [
   {
     name: "Norland",
@@ -111386,11 +115712,11 @@ var DEM_STYLE = `<?xml version="1.0" encoding="UTF-8"?>
 async function ensureDemoData(options) {
   const { catalog, dataDir, logger } = options;
   if (catalog.listWorkspaces().length > 0) return;
-  const sourcesDir = join15(dataDir, "sources");
-  await mkdir8(sourcesDir, { recursive: true });
-  const regionsPath = join15(sourcesDir, "regions.geojson");
-  const citiesPath = join15(sourcesDir, "cities.geojson");
-  const demPath = join15(sourcesDir, "dem.tif");
+  const sourcesDir = join16(dataDir, "sources");
+  await mkdir10(sourcesDir, { recursive: true });
+  const regionsPath = join16(sourcesDir, "regions.geojson");
+  const citiesPath = join16(sourcesDir, "cities.geojson");
+  const demPath = join16(sourcesDir, "dem.tif");
   await writeIfMissing(regionsPath, JSON.stringify(buildRegions(), null, 2));
   await writeIfMissing(citiesPath, JSON.stringify(buildCities(), null, 2));
   await writeIfMissing(demPath, await buildDem());
@@ -111588,10 +115914,10 @@ function bboxOf(geometries) {
 }
 async function writeIfMissing(path, content) {
   try {
-    await stat16(path);
+    await stat17(path);
     return;
   } catch {
-    await writeFile10(path, content);
+    await writeFile12(path, content);
   }
 }
 
@@ -111601,8 +115927,8 @@ var require4 = createRequire5(import.meta.url);
 function resolveVersion() {
   const fromEnv = process.env.GEOSERVER_TS_VERSION?.trim();
   if (fromEnv) return fromEnv;
-  if ("0.48.3") {
-    return "0.48.3";
+  if ("0.48.23") {
+    return "0.48.23";
   }
   return packageVersion() ?? "0.0.0-dev";
 }
@@ -111668,7 +115994,7 @@ async function createApplication(options) {
   const requestLogEnabled = platform.config.get("monitoring.requestLog.enabled", true);
   const requestLogDirectory = platform.config.get("monitoring.requestLog.directory", "logs");
   const requestLog = new JsonlRequestLog({
-    directory: join17(dataDir, requestLogDirectory),
+    directory: join18(dataDir, requestLogDirectory),
     retentionDays: platform.config.get("monitoring.requestLog.retentionDays", 14),
     memoryLimit: platform.config.get("monitoring.requestLog.memoryLimit", 500),
     logger: logger.child({ component: "request-log" }),
@@ -111810,14 +116136,28 @@ async function createApplication(options) {
   });
   const securityStore = new SecurityStore({ dataDir, logger: logger.child({ component: "security" }) });
   await securityStore.load();
+  const sessionTtlMs = platform.config.get("security.session.ttlMinutes", 480) * 6e4;
+  const sessionMaxSessions = platform.config.get("security.session.maxSessions", 1e4);
+  const sessionRedisUrl = platform.config.get("security.session.redisUrl", "") || redisUrl;
+  const sessionStore = sessionRedisUrl ? new (await import("@geoserver-ts/cache-redis")).RedisSessionStore({
+    url: sessionRedisUrl,
+    namespace: `gts:${version}:`,
+    ttlMs: sessionTtlMs,
+    maxSessions: sessionMaxSessions
+  }) : new SessionStore({ ttlMs: sessionTtlMs, maxSessions: sessionMaxSessions });
+  if (sessionRedisUrl) {
+    logger.info({ redis: sessionRedisUrl.replace(/:[^:@/]*@/, ":***@") }, "Shared Redis sessions enabled");
+  }
   const security = new SecurityService({
     store: securityStore,
     logger: logger.child({ component: "security" }),
-    // 服务端会话（SEC-08）：进程内保存，重启即全员登出（见 FEATURE_PARITY 的边界）。
-    sessions: new SessionStore({
-      ttlMs: platform.config.get("security.session.ttlMinutes", 480) * 6e4
-    })
+    sessions: sessionStore
   });
+  const filterChains = new FilterChainService({
+    filePath: join18(dataDir, "filter-chains.json"),
+    logger: logger.child({ component: "filterChains" })
+  });
+  await filterChains.load();
   const oidcIssuer = platform.config.get("security.oidc.issuer", "");
   const oidc = oidcIssuer ? new (await import("@geoserver-ts/auth")).OidcVerifier({
     issuer: oidcIssuer,
@@ -111843,7 +116183,7 @@ async function createApplication(options) {
   const gridSetService = new GridSetService({
     registry: gridSets,
     builtInNames: [GOOGLE_MAPS_COMPATIBLE.name, WGS84_GRID.name],
-    filePath: join17(dataDir, "gridsets.json"),
+    filePath: join18(dataDir, "gridsets.json"),
     projection,
     logger: logger.child({ component: "gridsets" })
   });
@@ -111856,7 +116196,7 @@ async function createApplication(options) {
     ...platform.config.get("cache.s3.accessKeyId", "") ? { accessKeyId: platform.config.get("cache.s3.accessKeyId", "") } : {},
     ...platform.config.get("cache.s3.secretAccessKey", "") ? { secretAccessKey: platform.config.get("cache.s3.secretAccessKey", "") } : {},
     ...platform.config.get("cache.s3.prefix", "") ? { prefix: platform.config.get("cache.s3.prefix", "") } : {}
-  }) : new FileSystemBlobStore({ root: join17(dataDir, "cache", "tiles") });
+  }) : new FileSystemBlobStore({ root: join18(dataDir, "cache", "tiles") });
   const tileCache = new TileCacheService({
     blobStore,
     gridSets,
@@ -111917,12 +116257,18 @@ async function createApplication(options) {
     }
   });
   const locks = new FeatureLockManager({ clock: SYSTEM_CLOCK2, ...lockStore ? { store: lockStore } : {} });
+  const transforms = new TransformService({
+    filePath: join18(dataDir, "transforms.json"),
+    logger: logger.child({ component: "transforms" })
+  });
+  await transforms.load();
   const wfs = new WfsService({
     catalog,
     projection,
     featureService,
     geometry,
     locks,
+    transforms,
     storedQueries: platform.config.get("wfs.storedQueries", []),
     authorize: async (operation, names, context) => {
       const resolved = names.map((name2) => {
@@ -111982,27 +116328,46 @@ async function createApplication(options) {
     }
   });
   const csw = new CswService({ catalog, geometryEngine: geometry });
+  const importer = new (await Promise.resolve().then(() => (init_src4(), src_exports4))).Importer({ dataDir, catalog });
   const wps = new WpsService({
     catalog,
     geometry,
     featureService,
     projection,
+    importer,
+    coverageService,
+    // GeoServer 同名 download.properties：每次下载前读取，运行期可改。
+    downloadConfigPath: join18(dataDir, "download.properties"),
+    // 写目录的进程只允许管理员执行（AGENTS.md §7：写操作对匿名访问默认拒绝）。
+    authorizeProcess: async (processId, context) => {
+      if (processId !== "gs:Import") return;
+      const principal = context.identity ?? {
+        name: "anonymous",
+        roles: [security.config.anonymousRole],
+        anonymous: true
+      };
+      security.requireAdmin(principal);
+    },
     // A6：异步任务落 data/jobs/，重启后已完成任务仍可取回结果。
-    jobsDir: join17(dataDir, "jobs")
+    jobsDir: join18(dataDir, "jobs")
   });
   const ogcApi = new OgcApiFeaturesService({
     catalog,
     featureService,
     projection,
-    basePath: "/ogc/features"
+    // 与原版 GeoServer 的 ogcapi-features 模块同路径（`/geoserver/ogc/features/v1`）；
+    // 不带 `v1` 的旧路径在网关层作为别名继续可用。
+    basePath: "/ogc/features/v1"
   });
   const baseUrl2 = platform.config.get("http.publicUrl", "http://localhost:8080/geoserver");
-  const importer = new (await Promise.resolve().then(() => (init_src4(), src_exports4))).Importer({ dataDir, catalog });
   const rest = new RestApi({
     catalog,
     security,
     tileCache,
     gridSetService,
+    lockManager: locks,
+    transformService: transforms,
+    filterChainService: filterChains,
     importer,
     ...taskQueue ? { taskQueue } : {},
     vectorProviders,
@@ -112088,6 +116453,8 @@ async function createApplication(options) {
     auth: { ...oidc ? { oidc } : {}, ...ldapAuth ? { ldap: ldapAuth } : {} },
     gridSets,
     gridSetService,
+    filterChains,
+    transforms,
     vectorProviders,
     rasterProviders,
     requestLog,
@@ -112107,6 +116474,7 @@ async function createApplication(options) {
     },
     async stop() {
       await tracing.shutdown();
+      await security.sessionStore.close?.();
       await requestLog.close();
       await repository.close?.();
       await taskQueue?.stop();
@@ -112127,9 +116495,9 @@ init_src();
 import { createHash as createHash3, randomUUID as randomUUID4 } from "node:crypto";
 import { promisify as promisify2 } from "node:util";
 import { gzip as gzipCallback } from "node:zlib";
-import { existsSync as existsSync2 } from "node:fs";
-import { readFile as readFile15, stat as stat17 } from "node:fs/promises";
-import { dirname as dirname6, extname as extname7, isAbsolute as isAbsolute13, join as join18, normalize, relative as relative4, resolve as resolve19 } from "node:path";
+import { existsSync as existsSync3 } from "node:fs";
+import { readFile as readFile17, stat as stat18 } from "node:fs/promises";
+import { dirname as dirname8, extname as extname8, isAbsolute as isAbsolute14, join as join19, normalize, relative as relative5, resolve as resolve19 } from "node:path";
 import { Readable } from "node:stream";
 
 // apps/server/src/monitoring-dashboard.ts
@@ -113162,10 +117530,13 @@ async function createHttpServer(options) {
   });
   app.addHook("onRequest", async (request, reply) => {
     request.requestId = randomUUID4();
+    const chain = application.filterChains?.match(request.url);
+    const allowedFilters = chain ? new Set(chain.filters) : void 0;
     const sessionToken = readCookie(request.headers.cookie, SESSION_COOKIE);
-    const session = sessionToken ? application.security.resolveSession(sessionToken) : null;
-    if (session && sessionToken) {
-      request.session = { token: sessionToken, csrf: session.record.csrf };
+    const sessionScreen = allowedFilters && !allowedFilters.has("session") ? null : sessionToken;
+    const session = sessionScreen ? await application.security.resolveSession(sessionScreen) : null;
+    if (session && sessionScreen) {
+      request.session = { token: sessionScreen, csrf: session.record.csrf };
       request.identity = {
         name: session.principal.name,
         roles: session.principal.roles,
@@ -113175,8 +117546,24 @@ async function createHttpServer(options) {
     } else {
       request.identity = await identityResolver.resolve(
         request.headers.authorization,
-        typeof request.headers["x-api-key"] === "string" ? request.headers["x-api-key"] : void 0
+        typeof request.headers["x-api-key"] === "string" ? request.headers["x-api-key"] : void 0,
+        allowedFilters ? {
+          apikey: allowedFilters.has("apikey"),
+          basic: allowedFilters.has("basic"),
+          bearer: allowedFilters.has("bearer")
+        } : void 0
       );
+    }
+    if (allowedFilters && !allowedFilters.has("anonymous") && request.identity.anonymous && request.method !== "OPTIONS") {
+      reply.status(401).type(MIME.jsonUtf8).header("www-authenticate", 'Basic realm="geoserver-ts"').send(
+        JSON.stringify({
+          error: {
+            code: "Unauthenticated",
+            message: `\u8BF7\u6C42\u8DEF\u5F84\u5339\u914D\u8FC7\u6EE4\u5668\u94FE '${chain.name}'\uFF1A\u8BE5\u94FE\u4E0D\u5141\u8BB8\u533F\u540D\u8BBF\u95EE\uFF0C\u4E14\u8BF7\u6C42\u672A\u63D0\u4F9B\u94FE\u4E2D\u5141\u8BB8\u7684\u51ED\u636E\u3002`
+          }
+        })
+      );
+      return reply;
     }
     const urlPath = request.url.split("?")[0];
     const sessionEndpoint = urlPath === "/login" || urlPath === "/logout" || urlPath === "/geoserver/web/api/login";
@@ -113376,7 +117763,7 @@ async function createHttpServer(options) {
   });
   app.post("/geoserver/web/api/logout", async (request, reply) => {
     const token = readCookie(request.headers.cookie, SESSION_COOKIE);
-    application.security.logoutSession(token);
+    await application.security.logoutSession(token);
     reply.header("set-cookie", [clearCookie(SESSION_COOKIE), clearCookie(CSRF_COOKIE)]).header("cache-control", "no-store").send({ ok: true });
   });
   const serveWeb = async (request, reply) => {
@@ -113388,15 +117775,15 @@ async function createHttpServer(options) {
       reply.code(400).send({ error: "\u8DEF\u5F84\u7F16\u7801\u975E\u6CD5\u3002" });
       return;
     }
-    const target = normalize(join18(webRoot, requested));
-    const rel = relative4(webRoot, target);
-    if (rel.startsWith("..") || isAbsolute13(rel)) {
+    const target = normalize(join19(webRoot, requested));
+    const rel = relative5(webRoot, target);
+    if (rel.startsWith("..") || isAbsolute14(rel)) {
       reply.code(403).send({ error: "Forbidden." });
       return;
     }
     const sendIndex = async () => {
       try {
-        const html = await readFile15(join18(webRoot, "index.html"), "utf8");
+        const html = await readFile17(join19(webRoot, "index.html"), "utf8");
         reply.header("cache-control", "no-store").type(MIME.html).send(html);
       } catch {
         reply.code(503).type(MIME.html).send(
@@ -113406,10 +117793,10 @@ async function createHttpServer(options) {
     };
     if (requested && !requested.endsWith("/")) {
       try {
-        const info = await stat17(target);
+        const info = await stat18(target);
         if (info.isFile()) {
-          const body = await readFile15(target);
-          const extension = extname7(target).toLowerCase();
+          const body = await readFile17(target);
+          const extension = extname8(target).toLowerCase();
           const type = WEB_CONTENT_TYPES[extension] ?? "application/octet-stream";
           const cacheable = requested.startsWith("/assets/") || requested.startsWith("assets/");
           reply.header("cache-control", cacheable ? "public, max-age=31536000, immutable" : "no-store").type(type).send(body);
@@ -113547,8 +117934,8 @@ async function createHttpServer(options) {
     const context = buildContext(request, application, void 0, "wmts");
     const prefix = "/geoserver/gwc/service/tms/1.0.0/";
     const raw = request.url.split("?")[0] ?? "";
-    const relative5 = raw.startsWith(prefix) ? raw.slice(prefix.length) : "";
-    const parts = relative5.split("/").filter(Boolean);
+    const relative6 = raw.startsWith(prefix) ? raw.slice(prefix.length) : "";
+    const parts = relative6.split("/").filter(Boolean);
     const isTileRequest = parts.length === 4 && /^\d+$/.test(parts[2] ?? "");
     if (!isTileRequest) {
       const spec = parts.join("@");
@@ -113619,14 +118006,21 @@ async function createHttpServer(options) {
   app.all("/geoserver/gwc/rest/*", suffixRestHandler);
   app.all("/geoserver/monitor", suffixRestHandler);
   app.all("/geoserver/monitor/*", suffixRestHandler);
-  const ogcApiHandler = async (request, reply) => {
-    const context = buildContext(request, application, void 0, "ogcapi");
+  const ogcApiHandler = async (request, reply, workspace) => {
+    if (workspace && !application.catalog.listWorkspaces().some((entry) => entry.name === workspace)) {
+      reply.status(404).type(MIME.jsonUtf8).send(JSON.stringify({ error: { code: "NotFound", message: `Workspace '${workspace}' not found.` } }, null, 2));
+      return reply;
+    }
+    const context = buildContext(request, application, workspace, "ogcapi");
     const { params } = await readOgcRequest(request);
     const response = await application.ogcApi.handle(request.url, params, context);
     await sendFor("ogcapi", reply, response);
   };
   app.all("/geoserver/ogc/features", ogcApiHandler);
   app.all("/geoserver/ogc/features/*", ogcApiHandler);
+  const workspaceOgcApiHandler = (request, reply) => ogcApiHandler(request, reply, request.params.workspace);
+  app.all("/geoserver/:workspace/ogc/features", workspaceOgcApiHandler);
+  app.all("/geoserver/:workspace/ogc/features/*", workspaceOgcApiHandler);
   app.post("/login", async (request, reply) => {
     const credentials = parseLoginBody(request.body);
     if (!credentials) {
@@ -113652,7 +118046,7 @@ async function createHttpServer(options) {
   });
   app.post("/logout", async (request, reply) => {
     const token = readCookie(request.headers.cookie, SESSION_COOKIE);
-    const revoked = application.security.logoutSession(token);
+    const revoked = await application.security.logoutSession(token);
     reply.header("set-cookie", [clearCookie(SESSION_COOKIE), clearCookie(CSRF_COOKIE)]).type(MIME.jsonUtf8);
     return reply.send(JSON.stringify({ loggedOut: true, revokedSession: revoked }));
   });
@@ -113789,7 +118183,7 @@ async function loadTls(application, config) {
     });
   }
   try {
-    const [cert, key] = await Promise.all([readFile15(certPath), readFile15(keyPath)]);
+    const [cert, key] = await Promise.all([readFile17(certPath), readFile17(keyPath)]);
     const publicUrl = config.get("http.publicUrl", "auto");
     if (publicUrl.startsWith("http://")) {
       application.platform.logger.warn(
@@ -113811,8 +118205,13 @@ var IdentityResolver = class {
     this.application = application;
   }
   cache = /* @__PURE__ */ new Map();
-  async resolve(header, apiKeyHeader) {
-    const apiKey = apiKeyHeader ?? (/^bearer\s+gsk_/i.test(header ?? "") ? header.slice(7).trim() : void 0);
+  async resolve(header, apiKeyHeader, allow) {
+    const anonymousIdentity = () => {
+      const anonymous = this.application.security.anonymousPrincipal();
+      return { name: anonymous.name, roles: anonymous.roles, anonymous: true };
+    };
+    const allowApiKey = !allow || allow.apikey;
+    const apiKey = allowApiKey ? apiKeyHeader ?? (/^bearer\s+gsk_/i.test(header ?? "") ? header.slice(7).trim() : void 0) : void 0;
     if (apiKey) {
       const principal = await this.application.security.authenticateApiKey(apiKey);
       if (principal) {
@@ -113825,17 +118224,13 @@ var IdentityResolver = class {
           ...principal.readFilter ? { readFilter: principal.readFilter } : {}
         };
       }
-      const anonymous = this.application.security.anonymousPrincipal();
-      return { name: anonymous.name, roles: anonymous.roles, anonymous: true };
+      return anonymousIdentity();
     }
-    if (!header) {
-      const anonymous = this.application.security.anonymousPrincipal();
-      return { name: anonymous.name, roles: anonymous.roles, anonymous: true };
-    }
-    const key = this.cacheKey(header);
+    if (!header) return anonymousIdentity();
+    const key = this.cacheKey(header) + (allow ? `\0${allow.apikey ? 1 : 0}${allow.basic ? 1 : 0}${allow.bearer ? 1 : 0}` : "");
     const cached = this.cache.get(key);
     if (cached && cached.expiresAt > Date.now()) return cached.identity;
-    const identity = await this.authenticate(header);
+    const identity = await this.authenticate(header, allow);
     this.cache.set(key, { identity, expiresAt: Date.now() + (identity.anonymous ? 5e3 : 6e4) });
     if (this.cache.size > 1e3) this.cache.clear();
     return identity;
@@ -113850,13 +118245,14 @@ var IdentityResolver = class {
     return `${header}\0${this.application.security.credentialFingerprint(username)}`;
   }
   /** Bearer → OIDC, Basic → local store then LDAP. */
-  async authenticate(header) {
+  async authenticate(header, allow) {
     const anonymous = {
       name: "anonymous",
       roles: [this.application.security.config.anonymousRole],
       anonymous: true
     };
     if (/^bearer /i.test(header)) {
+      if (allow && !allow.bearer) return anonymous;
       const verifier = this.application.auth.oidc;
       if (!verifier) return anonymous;
       try {
@@ -113870,6 +118266,7 @@ var IdentityResolver = class {
         return anonymous;
       }
     }
+    if (allow && !allow.basic) return anonymous;
     const principal = await this.application.security.authenticateBasic(header);
     if (principal) {
       return {
@@ -113918,6 +118315,7 @@ function buildContext(request, application, workspace, service) {
     baseUrl: baseUrl(request, application),
     ...workspace ? { workspace } : {},
     ...request.ip ? { remoteAddress: request.ip } : {},
+    ...typeof request.headers.accept === "string" ? { accept: request.headers.accept } : {},
     principal: request.identity.name,
     identity: request.identity,
     ...request.identity.readFilter ? { readFilter: request.identity.readFilter } : {},
@@ -114134,17 +118532,17 @@ async function send(reply, response, ogc) {
   reply.send(body);
 }
 function resolveWebRoot(configured, cwd = process.cwd()) {
-  if (isAbsolute13(configured)) return configured;
+  if (isAbsolute14(configured)) return configured;
   const candidates = [];
   let dir = cwd;
   for (let depth = 0; depth < 6; depth += 1) {
     candidates.push(resolve19(dir, configured));
-    const parent = dirname6(dir);
+    const parent = dirname8(dir);
     if (parent === dir) break;
     dir = parent;
   }
   for (const candidate of candidates) {
-    if (existsSync2(join18(candidate, "index.html"))) return candidate;
+    if (existsSync3(join19(candidate, "index.html"))) return candidate;
   }
   return candidates[0];
 }
@@ -114185,17 +118583,34 @@ function indexPage(application) {
 </header>
 <main>
   <section>
-    <h2>\u670D\u52A1</h2>
+    <h2>Web \u9875\u9762\u5165\u53E3</h2>
     <div class="links">
-      <a href="${publicBase}/geoserver/wms?service=WMS&amp;request=GetCapabilities&amp;version=1.3.0">WMS 1.3.0 \u80FD\u529B\u6587\u6863</a>
-      <a href="${publicBase}/geoserver/wms?service=WMS&amp;request=GetCapabilities&amp;version=1.1.1">WMS 1.1.1 \u80FD\u529B\u6587\u6863</a>
-      <a href="${publicBase}/geoserver/wfs?service=WFS&amp;request=GetCapabilities&amp;version=2.0.0">WFS 2.0 \u80FD\u529B\u6587\u6863</a>
-      <a href="${publicBase}/geoserver/wcs?service=WCS&amp;request=GetCapabilities&amp;version=2.0.1">WCS 2.0.1 \u80FD\u529B\u6587\u6863</a>
-      <a href="${publicBase}/geoserver/gwc/service/wmts?service=WMTS&amp;request=GetCapabilities">WMTS \u80FD\u529B\u6587\u6863</a>
-      <a href="${publicBase}/geoserver/ogc/features?f=json">OGC API Features</a>
-      <a href="${publicBase}/geoserver/rest/about/version.json">REST \u5173\u4E8E</a>
-      <a href="/health">\u5065\u5EB7\u68C0\u67E5</a>
+      <a href="${publicBase}/geoserver/web/">\u7BA1\u7406\u63A7\u5236\u53F0\u9996\u9875</a>
+      <a href="${publicBase}/geoserver/web/preview">\u56FE\u5C42\u9884\u89C8</a>
+      <a href="${publicBase}/geoserver/web/services?service=wms">WMS \u670D\u52A1\u8BBE\u7F6E</a>
+      <a href="${publicBase}/geoserver/web/services?service=wfs">WFS \u670D\u52A1\u8BBE\u7F6E</a>
+      <a href="${publicBase}/geoserver/web/services?service=wcs">WCS \u670D\u52A1\u8BBE\u7F6E</a>
+      <a href="${publicBase}/geoserver/web/services?service=wmts">WMTS \u670D\u52A1\u8BBE\u7F6E</a>
+      <a href="${publicBase}/geoserver/web/demo">Demo requests</a>
+      <a href="${publicBase}/geoserver/ogc/features/v1?f=html">OGC API Features</a>
+      <a href="${publicBase}/geoserver/web/about">\u5173\u4E8E\u4E0E\u72B6\u6001</a>
+      <a href="${publicBase}/geoserver/web/status">\u670D\u52A1\u5668\u72B6\u6001</a>
       <a href="${publicBase}/geoserver/monitoring">\u8FD0\u884C\u76D1\u63A7\uFF08MON-01\uFF09</a>
+    </div>
+    <p class="muted">Web \u9875\u9762\u4E0E\u539F\u7248 GeoServer \u7684\u7BA1\u7406\u63A7\u5236\u53F0\u4E00\u81F4\uFF0C\u9700\u8981\u7BA1\u7406\u5458\u767B\u5F55\uFF08\u9ED8\u8BA4 <code>admin</code> / <code>geoserver</code>\uFF09\uFF1BOGC API Features \u7684 HTML \u9875\u9762\u65E0\u9700\u767B\u5F55\u3002</p>
+  </section>
+  <section>
+    <h2>\u670D\u52A1\u80FD\u529B\u6587\u6863\uFF08XML / JSON \u539F\u59CB\u63A5\u53E3\uFF09</h2>
+    <p class="muted">\u4E0E\u539F\u7248 GeoServer \u76F8\u540C\uFF1AGetCapabilities\u3001REST \u4E0E OGC API \u7684 JSON \u8868\u793A\u672C\u8EAB\u5C31\u662F XML / JSON \u6587\u6863\uFF0C\u6D4F\u89C8\u5668\u76F4\u63A5\u6253\u5F00\u663E\u793A\u4E3A\u6587\u6863\u6811\u800C\u4E0D\u662F\u7F51\u9875\uFF1B\u4F9B\u5BA2\u6237\u7AEF\u4E0E\u811A\u672C\u8C03\u7528\u3002</p>
+    <div class="links">
+      <a href="${publicBase}/geoserver/wms?service=WMS&amp;request=GetCapabilities&amp;version=1.3.0">WMS 1.3.0 \u80FD\u529B\u6587\u6863\uFF08XML\uFF09</a>
+      <a href="${publicBase}/geoserver/wms?service=WMS&amp;request=GetCapabilities&amp;version=1.1.1">WMS 1.1.1 \u80FD\u529B\u6587\u6863\uFF08XML\uFF09</a>
+      <a href="${publicBase}/geoserver/wfs?service=WFS&amp;request=GetCapabilities&amp;version=2.0.0">WFS 2.0 \u80FD\u529B\u6587\u6863\uFF08XML\uFF09</a>
+      <a href="${publicBase}/geoserver/wcs?service=WCS&amp;request=GetCapabilities&amp;version=2.0.1">WCS 2.0.1 \u80FD\u529B\u6587\u6863\uFF08XML\uFF09</a>
+      <a href="${publicBase}/geoserver/gwc/service/wmts?service=WMTS&amp;request=GetCapabilities">WMTS \u80FD\u529B\u6587\u6863\uFF08XML\uFF09</a>
+      <a href="${publicBase}/geoserver/ogc/features/v1/collections?f=json">OGC API \u96C6\u5408\uFF08JSON\uFF09</a>
+      <a href="${publicBase}/geoserver/rest/about/version.json">REST \u5173\u4E8E\uFF08JSON\uFF09</a>
+      <a href="/health">\u5065\u5EB7\u68C0\u67E5\uFF08JSON\uFF09</a>
     </div>
   </section>
   <section>
@@ -114219,10 +118634,10 @@ function serviceOfRoute(route) {
 }
 
 // apps/server/src/paths.ts
-import { dirname as dirname7, resolve as resolve20 } from "node:path";
+import { dirname as dirname9, resolve as resolve20 } from "node:path";
 import { fileURLToPath } from "node:url";
 function repositoryRoot() {
-  return resolve20(dirname7(fileURLToPath(import.meta.url)), "../../..");
+  return resolve20(dirname9(fileURLToPath(import.meta.url)), "../../..");
 }
 function defaultDataDir() {
   return resolve20(repositoryRoot(), "data");
@@ -114235,7 +118650,7 @@ async function main() {
   const seedDemo = process.env.GEOSERVER_TS_DEMO === void 0 ? void 0 : process.env.GEOSERVER_TS_DEMO === "true";
   const application = await createApplication({
     dataDir,
-    ...configFile && existsSync3(configFile) ? { configFile } : {},
+    ...configFile && existsSync4(configFile) ? { configFile } : {},
     ...seedDemo !== void 0 ? { seedDemo } : {}
   });
   let draining = false;
