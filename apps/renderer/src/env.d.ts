@@ -21,7 +21,12 @@ export interface DesktopApi {
       node: string
       platform: string
       isPackaged: boolean
+      /** Electron 应用数据根目录（userData） */
       userData: string
+      /** GIS 引擎数据目录（userData/gis） */
+      gisDataDir: string
+      /** 程序目录：打包后为安装目录，开发模式为仓库根目录 */
+      installDir: string
       ports: { server: number; gis: number }
     }>
     openExternal(url: string): Promise<boolean>

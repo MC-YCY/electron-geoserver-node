@@ -20,7 +20,12 @@ interface AppInfo {
   node: string
   platform: string
   isPackaged: boolean
+  /** Electron 应用数据根目录（Chromium 缓存、Local Storage 等） */
   userData: string
+  /** GIS 引擎数据目录（<userData>/gis，geoserver-ts 的 dataDir） */
+  gisDataDir: string
+  /** 程序目录：打包后是安装目录，开发模式是仓库根目录 */
+  installDir: string
   ports: { server: number; gis: number }
 }
 
@@ -47,7 +52,13 @@ const shellFields = computed<Field[]>(() => [
   { label: '应用版本', value: appInfo.value?.version ?? '—' },
   { label: 'Electron / Node', value: appInfo.value ? `${appInfo.value.electron} / ${appInfo.value.node}` : '—' },
   { label: '平台', value: appInfo.value?.platform ?? '—' },
-  { label: '数据目录', value: appInfo.value?.userData ?? '—', mono: true },
+  {
+    label: appInfo.value?.isPackaged ? '程序目录（安装位置）' : '程序目录（开发模式仓库）',
+    value: appInfo.value?.installDir ?? '—',
+    mono: true,
+  },
+  { label: '应用数据目录（userData）', value: appInfo.value?.userData ?? '—', mono: true },
+  { label: 'GIS 数据目录', value: appInfo.value?.gisDataDir ?? '—', mono: true },
 ])
 
 const serverFields = computed<Field[]>(() => [

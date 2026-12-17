@@ -402,7 +402,12 @@ function registerIpc(): void {
     node: process.versions.node,
     platform: process.platform,
     isPackaged: app.isPackaged,
+    // Electron 的应用数据根目录（Chromium 缓存、Local Storage 等）—— 不是安装目录，也不等于 GIS 数据目录
     userData: app.getPath('userData'),
+    // GIS 引擎的数据目录（壳启动 GIS 时传的 GEOSERVER_TS_DATA_DIR 就是它）
+    gisDataDir: path.join(app.getPath('userData'), 'gis'),
+    // 程序目录：打包后是安装目录（exe 所在目录）；开发模式是仓库根目录
+    installDir: app.isPackaged ? path.dirname(app.getPath('exe')) : app.getAppPath(),
     ports: { server: SERVER_PORT, gis: GIS_PORT },
   }))
   ipcMain.handle('app:open-external', (_event: IpcMainInvokeEvent, url: unknown) => {
