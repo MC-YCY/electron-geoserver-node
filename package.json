@@ -14,6 +14,7 @@
     "dev:shell": "pnpm build:apps && electron .",
     "build": "pnpm build:apps && pnpm build:renderer",
     "clean:dist": "node -e \"const fs=require('node:fs');for(const d of ['apps/server/dist','apps/desktop/dist'])fs.rmSync(d,{recursive:true,force:true})\"",
+    "clean:release": "node scripts/clean-release.mjs",
     "build:apps": "pnpm clean:dist && tsc -p apps/server/tsconfig.json && tsc -p apps/desktop/tsconfig.json",
     "build:renderer": "vite build --config apps/renderer/vite.config.ts",
     "typecheck": "tsc -p apps/server/tsconfig.json --noEmit && tsc -p apps/desktop/tsconfig.json --noEmit && vue-tsc -p apps/renderer/tsconfig.json --noEmit",

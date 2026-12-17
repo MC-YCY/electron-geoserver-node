@@ -79,6 +79,7 @@ services/gis/              geoserver-ts 官方 bundle（第三方产物，不参
 | `pnpm test` | vitest（路由守卫等单测） |
 | `pnpm gis:install` | 给 `services/gis` 安装 sharp（`npm ci --omit=dev`，装进被 git 忽略的 `node_modules`） |
 | `pnpm gis:sync` | 重新构建并同步 `services/gis`：默认从 gitee 远程浅克隆 geoserver-node（或 `--source <本地目录/git 地址>`、`--ref <分支|标签>`）；自动 bundle + web:build、版本校验、写 `VERSION`、缺 sharp 自动装、随机端口冒烟，`--no-verify` 跳过冒烟 |
+| `pnpm clean:release` | 删除 `release/`（先结束可执行文件位于该目录下的残留进程，再带重试强制删除；可传参只删子目录，如 `pnpm clean:release release/win-dir`，只允许 release 内路径） |
 | `pnpm package:win:dir` | 输出未封装目录 `release/win-dir/win-unpacked`（调试用）；打包前会自动结束从 `release/win-dir` 运行的残留进程并清空旧产物，避免 `EBUSY: unlink app.asar`（无需重启电脑） |
 | `pnpm package:win:nsis` | 输出 NSIS 安装包 `release/win-nsis/SA Box-<版本>-Setup.exe`（含开始菜单+桌面快捷方式与卸载器）；同上先清残留进程与 `release/win-nsis` 旧产物 |
 
